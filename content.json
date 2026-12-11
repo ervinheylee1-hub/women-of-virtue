@@ -89,19 +89,6 @@
           "paddingTop": "80px",
           "paddingBottom": "90px"
         }
-      },
-      {
-        "id": "block_newsletter_home",
-        "type": "newsletter",
-        "content": {
-          "title": "Stay Connected with Women of Virtue",
-          "subtitle": "Sign up for weekly devotional notifications, biblical reflections, and fellowship announcements via email.",
-          "buttonText": "Subscribe via Email"
-        },
-        "style": {
-          "paddingTop": "60px",
-          "paddingBottom": "70px"
-        }
       }
     ],
     "about": [
@@ -207,7 +194,9 @@
     "devotionals/love-thy-neighbor": [],
     "devotionals/love-thyself": [],
     "devotionals/let-god": [],
-    "devotionals/his-plans-are-good": []
+    "devotionals/his-plans-are-good": [],
+    "devotionals/daily-bread": [],
+    "devotionals/regular-reverence": []
   },
   "copyOverrides": {
     "block:block_hero_1:button": "Learn More",
@@ -252,7 +241,8 @@
     "lesson:love-thy-neighbor:sec:3:p:1": "God defines love as patient, kind, not keeping score. This is agape love, chosen, sacrificial, steadfast. \nIt's not about whether we feel loving. It's about whether we are willing to act loving, even when it's costly.",
     "lesson:intentional:introTitle": "Are we being intentional?",
     "lesson:essential:introTitle": "Sisterhood is Essential",
-    "devotionals-his-plans-are-good:p:in-this-lesson:0": "I"
+    "devotionals-his-plans-are-good:p:in-this-lesson:0": "I",
+    "lesson:daily-bread:intro": "‘Give us today our daily bread.’ Matthew 6:11  \nWe spend so much time worrying about next month, next year, the next season, that we miss what God has given us for today."
   },
   "richTextOverrides": {},
   "linkOverrides": {},
@@ -318,7 +308,11 @@
     "lesson:let-god": "./uploads/img_7606_1795221952689.jpg",
     "lesson:let-god:photo": "./uploads/img_7606_1795221952689.jpg",
     "lesson:his-plans-are-good": "./uploads/img_7605_1795221985011.jpg",
-    "lesson:his-plans-are-good:photo": "./uploads/img_7605_1795221985011.jpg"
+    "lesson:his-plans-are-good:photo": "./uploads/img_7605_1795221985011.jpg",
+    "lesson:regular-reverence": "./uploads/img_7912_1797032614288.jpg",
+    "lesson:regular-reverence:photo": "./uploads/img_7912_1797032614288.jpg",
+    "lesson:daily-bread": "./uploads/img_7913_1797032649959.jpg",
+    "lesson:daily-bread:photo": "./uploads/img_7913_1797032649959.jpg"
   },
   "layout": {},
   "positionOverrides": {
@@ -1046,6 +1040,108 @@
             "“O\nGOD, by whom the meek are guided in judgment, and light riseth up in darkness for the godly; Grant us, in all our doubts and uncertainties, the grace to ask what thou wouldest have us to do, that the Spirit of Wisdom may save us from all false choices, and that in thy light we may see light, and in thy straight path may not stumble; through Jesus Christ our Lord. Amen. “"
           ],
           "image": "./uploads/img_7605_1795221985011.jpg",
+          "imageAlt": "",
+          "pdfUrl": "",
+          "imageHeight": 600,
+          "imageOffset": 0
+        }
+      ]
+    },
+    {
+      "id": "ordinary",
+      "title": "Ordinary",
+      "description": "Trusting and following God in day-to-day life.\nMost of us are waiting for God to show up in something big, a breakthrough, a clear answer, a moment that feels spiritual. But most of life isn't big. It's ordinary.\n‘Be still, and know that I am God.’ Psalm 46:10",
+      "lessons": [
+        {
+          "id": "lesson-daily-bread",
+          "slug": "daily-bread",
+          "title": "Daily Bread",
+          "publishedAt": "2026-12-11",
+          "introTitle": "God is working today!",
+          "intro": "‘Give us today our daily bread.’ Matthew 6:11  \nWe spend so much time worrying about next month, next year, the next season, that we miss what God has given us for today.",
+          "sections": [
+            {
+              "title": "Today's Grace",
+              "paragraphs": [
+                "Daily bread means daily trust. God doesn't always give us all the answers at once. He has promised to provide what we need for this day. Obedience often looks like simply and blindly stumbling towards Jesus daily. We won't have a huge revelation or supernatural experience with the Lord every day, but every day He is working in our regular lives, and that is quite beautiful. From our meals, our safe travels, and even just our eyes opening every morning, God is the extraordinary work in our ordinary lives.",
+                "“Therefore do not worry about tomorrow, for tomorrow will worry about itself. Each day has enough trouble of its own.” Matthew 6:34\n“The Lord is my shepherd, I lack nothing.” Psalm 23:1",
+                "You don't have to have your whole life figured out to trust Him with today. You just have to bring Him with you today."
+              ]
+            },
+            {
+              "title": "Small Faith",
+              "paragraphs": [
+                "We tend to measure faith by how big it looks, by how many people see it. But God measures it by regularity. He doesn't need world-changing effort and faith; he wants daily surrender and devotion.\nWashing the dishes with a grateful heart, showing up to work with integrity, being kind when you're exhausted, forgiving when it would be easier to stay bitter. None of that feels impressive, but all of it is devotion and obedience to the Holy Spirit.",
+                "“Whoever can be trusted with very little can also be trusted with much”. Luke 16:10",
+                "“Whatever you do, work at it with all your heart, as working for the Lord, not for human masters.” Colossians 3:23",
+                "The small things are not beneath God. They are where He trains us."
+              ]
+            },
+            {
+              "title": "Manna in The Mundane",
+              "paragraphs": [
+                "In Exodus, God gave the Israelites manna every morning, just enough for that day. Not extra. Not stored up. Just enough.",
+                "“Then the Lord said to Moses, I will rain down bread from heaven for you. The people are to go out each day and gather enough for that day”. Exodus 16:4",
+                "“Because of the Lord's great love we are not consumed, for his compassions never fail. They are new every morning; great is your faithfulness.” Lamentations 3:22-23",
+                "Your ordinary life is full of manna if you learn to see it. A moment of peace, A conversation that encourages you, Strength you didn't think you had. Grace to get through another day.",
+                "“My grace is sufficient for you, for my power is made perfect in weakness”. 2 Corinthians 12:9",
+                "God is not withholding from you in the mundane. He is meeting you in it, daily."
+              ]
+            }
+          ],
+          "resourceTitle": "Reflect:",
+          "resource": [
+            "What can you trust God with each day?\nWhat has God provided you with today?\nIs there anything you're struggling to let God control?"
+          ],
+          "image": "./uploads/img_7913_1797032649959.jpg",
+          "imageAlt": "",
+          "pdfUrl": "",
+          "imageHeight": 600,
+          "imageOffset": 0
+        },
+        {
+          "id": "lesson-regular-reverence",
+          "slug": "regular-reverence",
+          "title": "Regular Reverence",
+          "publishedAt": "2026-12-11",
+          "introTitle": "Extraordinarily Ordinary",
+          "intro": "“Pray continually”. 1 Thessalonians 5:17",
+          "sections": [
+            {
+              "title": "Reverent Posture",
+              "paragraphs": [
+                "Reverence isn't only what happens when you open your Bible or bow your head. It's how you carry God with you through the day. It's pausing before you speak, choosing patience in traffic. It's whispering a prayer while you cook, clean, work, or drive. It's living like God is near, because He is.",
+                "“Rejoice always, pray continually, give thanks in all circumstances; for this is God's will for you in Christ Jesus”. 1 Thessalonians 5:16-18",
+                "God's will for each of us is not always a grand endeavor; God's will for our lives isn't a career path, a certain lifestyle, or even a specific spiritual vocation. His will is simple: rejoice, pray, give thanks. He desires us to draw near to Him, and He will accomplish the rest in His good time."
+              ]
+            },
+            {
+              "title": "Worship in Repetition",
+              "paragraphs": [
+                "Repetition can feel draining, but it can also become worship.",
+                "The same routine can either make you bitter or make you reverent. The difference is whether you invite God into it. Folding laundry can be an act of service; caring for your home can be an act of love. Doing your job well can be an act of obedience. Worship isn't just singing; it's offering your whole day back to God.",
+                "“Therefore, I urge you, brothers and sisters, in view of God's mercy, to offer your bodies as a living sacrifice, holy and pleasing to God; this is your true and proper worship.” Romans 12:1",
+                "“So whether you eat or drink or whatever you do, do it all for the glory of God”. 1 Corinthians 10:31",
+                "Serve wholeheartedly, as if you were serving the Lord, because you are."
+              ]
+            },
+            {
+              "title": "Quiet Trust",
+              "paragraphs": [
+                "We often think trust grows when God does something loud. But most of the time, trust grows in the quiet. In the seasons where nothing feels dramatic and in the prayers that feel unanswered. In the days that all blur together, That's where you learn that God is faithful even when you don't feel Him.",
+                "“Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight”. Proverbs 3:5-6",
+                "Regular reverence is choosing to trust Him again today, and again tomorrow, and again the day after that, even when nothing has changed yet. You don't need a more dramatic life to have a deeper faith. You just need to bring God into the life you already have, your daily bread, your routine, your ordinary days.",
+                "“He has shown you, O mortal, what is good. And what does the Lord require of you? To act justly and to love mercy and to walk humbly with your God.”  Micah 6:8",
+                "He is there. He has always been there."
+              ]
+            }
+          ],
+          "resourceTitle": "This Week's Prayer:",
+          "resource": [
+            "A Collect for Grace, from The Order for Daily Morning Prayer\nThe Book Of Common Prayer (1928)",
+            "“O Lord, our heavenly Father, Almighty and everlasting God, who hast safely brought us to the beginning of this day; Defend us in the same with thy mighty power; and grant that this day we fall into no sin, neither run into any kind of danger; but that all our doings, being ordered by thy governance, may be righteous in thy sight; through Jesus Christ our Lord. Amen”"
+          ],
+          "image": "./uploads/img_7912_1797032614288.jpg",
           "imageAlt": "",
           "pdfUrl": "",
           "imageHeight": 600,
