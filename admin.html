@@ -16,8 +16,8 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <link rel="stylesheet" href="admin.css?v=20261002f" />
-    <script src="admin.js?v=20261002f" defer></script>
+    <link rel="stylesheet" href="admin.css?v=20261211a" />
+    <script src="admin.js?v=20261211a" defer></script>
   </head>
   <body>
     <!-- Top Global Header -->
@@ -755,7 +755,7 @@
                 + Create New Devotional
               </button>
             </div>
-            <div class="devotionals-manager-container" id="devotionals-manager-list" style="padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; flex:1;">
+            <div class="devotionals-manager-container" id="devotionals-manager-list">
               <!-- Dynamically populated devotional cards with nested lessons -->
             </div>
           </div>
@@ -764,8 +764,14 @@
           <div class="sidebar-view" id="view-analytics" hidden>
             <div class="analytics-header-bar">
               <div>
-                <span class="sidebar-panel-title">Demographics &amp; Analytics</span>
-                <p class="settings-note" style="margin:2px 0 0;">Reader engagement, devotional views, completions &amp; device demographics.</p>
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                  <span class="sidebar-panel-title">Demographics &amp; Analytics</span>
+                  <span class="analytics-live-pill" id="analytics-live-badge" title="Receiving live updates in real time">
+                    <span class="analytics-live-dot"></span>
+                    <span id="analytics-live-label">Live</span>
+                  </span>
+                </div>
+                <p class="settings-note" style="margin:2px 0 0;">Real-time reader engagement, devotional views, completions &amp; device demographics.</p>
               </div>
               <button class="chip-action-btn" id="btn-refresh-analytics" type="button" title="Refresh metrics">↻ Refresh</button>
             </div>

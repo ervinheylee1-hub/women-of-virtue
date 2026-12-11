@@ -199,6 +199,19 @@ function saveAnalyticsStore(data) {
 
 function recordAnalyticsEvent(event) {
   const store = readAnalyticsStore();
+  if (!Array.isArray(store.processedEventIds)) {
+    store.processedEventIds = [];
+  }
+  const eventId = String(event.eventId || '').trim();
+  if (eventId) {
+    if (store.processedEventIds.includes(eventId)) {
+      return store;
+    }
+    store.processedEventIds.push(eventId);
+    if (store.processedEventIds.length > 1500) {
+      store.processedEventIds = store.processedEventIds.slice(store.processedEventIds.length - 1500);
+    }
+  }
   const dateKey = new Date().toISOString().slice(0, 10);
   if (!store.daily[dateKey]) {
     store.daily[dateKey] = { views: 0, uniques: 0, completions: 0 };

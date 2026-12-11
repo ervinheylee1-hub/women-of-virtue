@@ -610,11 +610,25 @@ button, input, select, textarea {
 
 .sidebar-view {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+#view-devotionals,
+#view-analytics {
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+
+#view-devotionals .sidebar-search-wrap,
+#view-analytics .analytics-header-bar,
+#view-analytics .analytics-filter-bar {
+  flex-shrink: 0;
 }
 
 /* Widget Search & Grid */
@@ -1068,6 +1082,7 @@ button, input, select, textarea {
   background: #ffffff;
   border-radius: 12px;
   overflow: hidden;
+  flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(37, 43, 41, 0.03);
 }
 .settings-group summary {
@@ -1128,16 +1143,20 @@ button, input, select, textarea {
 
 .devotional-items-list {
   list-style: none;
-  padding: 0;
+  padding: 0 4px 0 0;
   margin: 10px 0 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .devotional-items-list li {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
   padding: 6px 8px;
   background: var(--panel-bg);
   border-radius: 4px;
@@ -1483,6 +1502,7 @@ body.is-preview-mode .canvas-device-wrapper.is-desktop {
 .modal-scrollable {
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
 }
 
 .modal-field {
@@ -1607,7 +1627,14 @@ body.is-preview-mode .canvas-device-wrapper.is-desktop {
 .devotionals-manager-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 14px 28px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .devotional-card {
@@ -1615,6 +1642,7 @@ body.is-preview-mode .canvas-device-wrapper.is-desktop {
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   overflow: hidden;
+  flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(37, 43, 41, 0.03);
   transition: border-color 0.15s ease;
 }
@@ -1958,18 +1986,23 @@ body.is-preview-mode .canvas-device-wrapper.is-desktop {
 }
 
 .analytics-scroll-content {
-  padding: 14px;
+  padding: 14px 14px 28px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .analytics-stat-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .analytics-stat-card {
@@ -2008,7 +2041,56 @@ body.is-preview-mode .canvas-device-wrapper.is-desktop {
   border: 1px solid var(--panel-border);
   border-radius: 8px;
   padding: 14px;
+  flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(37, 43, 41, 0.04);
+}
+
+.analytics-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(46, 125, 50, 0.12);
+  color: #2e7d32;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.analytics-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2e7d32;
+  display: inline-block;
+  animation: analyticsLivePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes analyticsLivePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.analytics-live-pill.is-reconnecting {
+  background: rgba(201, 117, 91, 0.14);
+  color: #b56145;
+}
+
+.analytics-live-pill.is-reconnecting .analytics-live-dot {
+  background: #c9755b;
+}
+
+@keyframes statFlash {
+  0% { color: var(--accent-color); }
+  100% { color: var(--forest); }
+}
+
+.analytics-stat-value.is-updated {
+  animation: statFlash 0.9s ease;
 }
 
 .analytics-section-title {

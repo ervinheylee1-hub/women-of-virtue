@@ -1189,12 +1189,17 @@ function renderBlocksPage(blocks) {
   return `<div class="page-fade wov-blocks-page">${blocks.map(renderBlock).join("")}</div>`;
 }
 
-// Analytics & Demographics Engine
+// Analytics & Demographics Engine (Real-Time Cloud + Local CMS Sync)
+const ANALYTICS_CLOUD_TOPIC = "https://ntfy.sh/wov-analytics-live-6f9d4462";
+const ANALYTICS_EVENTS_KEY = "wov_analytics_live_events";
+
 const analyticsTracker = {
   activeRoute: null,
   activeLessonSlug: null,
   activeLessonTitle: null,
   routeStartTime: Date.now(),
+  lastFlushTime: Date.now(),
+  heartbeatTimer: null,
   getVisitorId() {
     let vid = localStorage.getItem("wov_vid");
     if (!vid) {
@@ -1210,92 +1215,93 @@ const analyticsTracker = {
     if (/mobile|iphone|ipod|android|blackberry|iemobile|opera mini/i.test(ua) || w < 600) return "mobile";
     return "desktop";
   },
-  sendEvent(payload) {
-    // EXCLUDE ADMIN & EDITOR: Only track genuine visitors on the public site
+  getNormalizedReferrer() {
+    try {
+      const ref = (document.referrer || "").trim();
+      if (!ref) return "direct";
+      const parsed = new URL(ref);
+      const host = (parsed.hostname || "").replace(/^www\./, "").toLowerCase();
+      const currentHost = (window.location.hostname || "").replace(/^www\./, "").toLowerCase();
+      if (!host || host === currentHost) return "direct";
+      return host;
+    } catch {
+      return "direct";
+    }
+  },
+  isExcludedAdminContext() {
     try {
       // 1. Inside admin canvas iframe
-      if (window.parent && window.parent !== window) return;
+      if (window.parent && window.parent !== window) return true;
       // 2. Query param indicator used by admin canvas
       const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("cmsPreview") === "1" || urlParams.get("admin") === "1") return;
+      if (urlParams.get("cmsPreview") === "1" || urlParams.get("admin") === "1") return true;
       // 3. Admin editor URL or pathname
       const path = (window.location.pathname || "").toLowerCase();
-      if (path.includes("admin.html") || path.endsWith("/admin")) return;
+      if (path.includes("admin.html") || path.endsWith("/admin")) return true;
       // 4. Admin currently logged in on this browser (local CMS or live static mode)
-      if (sessionStorage.getItem("wov_live_admin_auth") === "true") return;
-      if (localStorage.getItem("wov_github_pat")) return;
+      if (sessionStorage.getItem("wov_live_admin_auth") === "true") return true;
+      if (localStorage.getItem("wov_github_pat")) return true;
     } catch {}
+    return false;
+  },
+  sendEvent(payload, useBeacon = false) {
+    // EXCLUDE ADMIN & EDITOR: Only track genuine visitors on the public site
+    if (this.isExcludedAdminContext()) return;
 
     const eventData = {
+      eventId: "evt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
       visitorId: this.getVisitorId(),
       device: this.getDeviceType(),
-      referrer: document.referrer || "",
+      referrer: this.getNormalizedReferrer(),
       timestamp: new Date().toISOString(),
       ...payload
     };
 
-    // 1. Send to local/CMS server if available
+    const jsonBody = JSON.stringify(eventData);
+
+    // 1. Send to local CMS server when running locally
+    const isLocalHost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    if (isLocalHost) {
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon("./api/analytics/event", jsonBody);
+        } else {
+          fetch("./api/analytics/event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: jsonBody,
+            keepalive: true
+          }).catch(() => {});
+        }
+      } catch {}
+    }
+
+    // 2. Stream to live cloud analytics channel for real-time cross-device updates
     try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon("./api/analytics/event", JSON.stringify(eventData));
+      if (useBeacon && navigator.sendBeacon) {
+        navigator.sendBeacon(ANALYTICS_CLOUD_TOPIC, new Blob([jsonBody], { type: "text/plain" }));
       } else {
-        fetch("./api/analytics/event", {
+        fetch(ANALYTICS_CLOUD_TOPIC, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(eventData),
+          body: jsonBody,
           keepalive: true
         }).catch(() => {});
       }
     } catch {}
 
-    // 2. Update local fallback analytics store (useful for static GitHub Pages without server)
+    // 3. Persist timestamped event in localStorage (enables instant same-browser tab sync)
     try {
-      const localKey = "wov_analytics_cache";
-      let localStore = {};
-      try { localStore = JSON.parse(localStorage.getItem(localKey)) || {}; } catch {}
-      if (!localStore.totals) localStore.totals = { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
-      if (!localStore.lessons) localStore.lessons = {};
-      if (!localStore.devices) localStore.devices = { mobile: 0, tablet: 0, desktop: 0 };
-      if (!localStore.routes) localStore.routes = {};
-      if (!localStore.referrers) localStore.referrers = {};
-
-      if (eventData.type === "pageview") {
-        localStore.totals.views++;
-        localStore.devices[eventData.device] = (localStore.devices[eventData.device] || 0) + 1;
-        const rKey = eventData.route || "home";
-        if (!localStore.routes[rKey]) localStore.routes[rKey] = { views: 0, uniqueVisitors: 0, totalTimeSpentSec: 0 };
-        localStore.routes[rKey].views++;
-
-        if (eventData.lessonSlug) {
-          const lSlug = eventData.lessonSlug;
-          if (!localStore.lessons[lSlug]) {
-            localStore.lessons[lSlug] = { slug: lSlug, title: eventData.lessonTitle || lSlug, views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
-          }
-          localStore.lessons[lSlug].views++;
-          if (eventData.lessonTitle) localStore.lessons[lSlug].title = eventData.lessonTitle;
-        }
-      } else if (eventData.type === "time_spent") {
-        const sec = parseInt(eventData.timeSpentSec || 0, 10);
-        localStore.totals.totalTimeSpentSec += sec;
-        const rKey = eventData.route || "home";
-        if (localStore.routes[rKey]) localStore.routes[rKey].totalTimeSpentSec += sec;
-        if (eventData.lessonSlug && localStore.lessons[eventData.lessonSlug]) {
-          localStore.lessons[eventData.lessonSlug].totalTimeSpentSec += sec;
-        }
-      } else if (eventData.type === "lesson_complete") {
-        localStore.totals.completions++;
-        if (eventData.lessonSlug) {
-          const lSlug = eventData.lessonSlug;
-          if (!localStore.lessons[lSlug]) {
-            localStore.lessons[lSlug] = { slug: lSlug, title: eventData.lessonTitle || lSlug, views: 1, uniqueVisitors: 1, completions: 0, totalTimeSpentSec: 0 };
-          }
-          localStore.lessons[lSlug].completions++;
-        }
-      }
-      localStorage.setItem(localKey, JSON.stringify(localStore));
+      let events = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(ANALYTICS_EVENTS_KEY) || "[]");
+        if (Array.isArray(parsed)) events = parsed;
+      } catch {}
+      events.push(eventData);
+      if (events.length > 1000) events = events.slice(events.length - 1000);
+      localStorage.setItem(ANALYTICS_EVENTS_KEY, JSON.stringify(events));
     } catch {}
 
-    // 3. Dispatch to Google Analytics 4 if configured
+    // 4. Dispatch to Google Analytics 4 if configured
     if (typeof window.gtag === "function") {
       try {
         if (eventData.type === "pageview") {
@@ -1315,22 +1321,39 @@ const analyticsTracker = {
       } catch {}
     }
   },
+  flushTimeSpent(useBeacon = false) {
+    if (!this.activeRoute) return;
+    const now = Date.now();
+    const elapsedSec = Math.round((now - this.lastFlushTime) / 1000);
+    if (elapsedSec >= 2 && elapsedSec <= 3600) {
+      this.lastFlushTime = now;
+      this.sendEvent({
+        type: "time_spent",
+        route: this.activeRoute,
+        lessonSlug: this.activeLessonSlug,
+        lessonTitle: this.activeLessonTitle,
+        timeSpentSec: elapsedSec
+      }, useBeacon);
+    }
+  },
+  startHeartbeat() {
+    if (this.heartbeatTimer) return;
+    this.heartbeatTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && this.activeRoute) {
+        this.flushTimeSpent(false);
+      }
+    }, 30000);
+  },
   trackPageTransition(newRoute, lesson) {
     if (this.activeRoute !== null) {
-      const elapsedSec = Math.round((Date.now() - this.routeStartTime) / 1000);
-      if (elapsedSec > 1) {
-        this.sendEvent({
-          type: "time_spent",
-          route: this.activeRoute,
-          lessonSlug: this.activeLessonSlug,
-          timeSpentSec: elapsedSec
-        });
-      }
+      this.flushTimeSpent(false);
     }
     this.activeRoute = newRoute;
     this.activeLessonSlug = lesson ? lesson.slug : null;
     this.activeLessonTitle = lesson ? lesson.title : null;
     this.routeStartTime = Date.now();
+    this.lastFlushTime = Date.now();
+    this.startHeartbeat();
 
     this.sendEvent({
       type: "pageview",
@@ -1357,18 +1380,20 @@ const analyticsTracker = {
   }
 };
 
-window.addEventListener("beforeunload", () => {
-  if (analyticsTracker.activeRoute) {
-    const elapsedSec = Math.round((Date.now() - analyticsTracker.routeStartTime) / 1000);
-    if (elapsedSec > 1) {
-      analyticsTracker.sendEvent({
-        type: "time_spent",
-        route: analyticsTracker.activeRoute,
-        lessonSlug: analyticsTracker.activeLessonSlug,
-        timeSpentSec: elapsedSec
-      });
-    }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    analyticsTracker.flushTimeSpent(true);
+  } else if (document.visibilityState === "visible") {
+    analyticsTracker.lastFlushTime = Date.now();
   }
+});
+
+window.addEventListener("pagehide", () => {
+  analyticsTracker.flushTimeSpent(true);
+});
+
+window.addEventListener("beforeunload", () => {
+  analyticsTracker.flushTimeSpent(true);
 });
 
 function render() {
