@@ -2102,6 +2102,17 @@ body.is-preview-mode .canvas-device-wrapper.is-desktop {
   color: var(--text-muted);
 }
 
+.analytics-timeframe-note {
+  margin: 9px 0 0;
+  padding: 7px 9px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--forest);
+  background: rgba(212, 150, 125, 0.13);
+  border-left: 3px solid var(--accent-color);
+  border-radius: 5px;
+}
+
 .analytics-scroll-content {
   padding: 14px 14px 28px;
   display: flex;

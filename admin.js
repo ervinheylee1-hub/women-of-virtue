@@ -5443,6 +5443,8 @@
   let realtimeAnalyticsInitialized = false;
   let archivedEventsLoaded = false;
   let analyticsActionsBound = false;
+  let archivedRemoteEventCount = 0;
+  let lastAutoArchiveAt = 0;
 
   function getAnalyticsResetTimestamp() {
     try {
@@ -5557,6 +5559,7 @@
         if (!res.ok) continue;
         const list = await res.json();
         if (Array.isArray(list)) {
+          archivedRemoteEventCount = Math.max(archivedRemoteEventCount, list.length);
           list.forEach(evt => ingestLiveAnalyticsEvent(evt, false));
           archivedEventsLoaded = true;
           return;
@@ -5585,6 +5588,37 @@
     return true;
   }
 
+  function formatLocalDayKey(tsMs) {
+    const d = new Date(tsMs);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatFriendlyDayLabel(dayKey) {
+    try {
+      const [y, m, d] = dayKey.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    } catch {
+      return dayKey;
+    }
+  }
+
+  function formatFriendlyRouteName(routeKey, lessonTitle) {
+    const r = String(routeKey || "home").trim();
+    if (r === "home" || r === "") return "Home Page";
+    if (r === "devotionals") return "Devotionals Catalog";
+    if (r === "about") return "About Us";
+    if (r === "contact") return "Contact";
+    if (r === "subscribe") return "Subscribe Page";
+    if (r.startsWith("devotionals/")) {
+      return lessonTitle ? `Lesson: ${lessonTitle}` : `Lesson: ${r.slice("devotionals/".length)}`;
+    }
+    return r;
+  }
+
   function buildAnalyticsReportForRange(range) {
     const resetAt = getAnalyticsResetTimestamp();
     const report = {
@@ -5598,8 +5632,11 @@
       },
       routes: {},
       lessons: {},
+      daily: {},
       devices: { mobile: 0, tablet: 0, desktop: 0 },
-      referrers: {}
+      referrers: {},
+      earliestEventMs: 0,
+      latestEventMs: 0
     };
 
     // Determine exact real-time window cutoff
@@ -5619,15 +5656,23 @@
     const seenLessonVisitors = {};
     const seenLessonCompletions = new Set();
     const allLessonReaderSet = new Set();
+    const dailyVisitorSets = {};
+    const lastPageviewByVisitorRoute = new Map();
 
     events.forEach(evt => {
       const ts = getEventTimestampMs(evt);
       if (resetAt && ts < resetAt) return;
+
+      // Track overall span of all recorded events (for transparent time-frame notice)
+      if (!report.earliestEventMs || ts < report.earliestEventMs) report.earliestEventMs = ts;
+      if (!report.latestEventMs || ts > report.latestEventMs) report.latestEventMs = ts;
+
       if (cutoffMs && ts < cutoffMs) return;
 
       const vid = String(evt.visitorId || "").trim();
       const sid = String(evt.sessionId || "").trim();
       const dev = (evt.device === "mobile" || evt.device === "tablet" || evt.device === "desktop") ? evt.device : "desktop";
+      const dayKey = formatLocalDayKey(ts);
 
       // Register unique reader & their device once per reader
       if (vid && !seenVisitors.has(vid)) {
@@ -5636,7 +5681,27 @@
       }
 
       if (evt.type === "pageview") {
+        // Deduplicate rapid burst duplicate pageviews (< 2 seconds for identical visitor + route + lesson)
+        const rKey = evt.route || "home";
+        const burstKey = `${vid || evt.eventId}|${rKey}|${evt.lessonSlug || ""}`;
+        const prevTs = lastPageviewByVisitorRoute.get(burstKey) || 0;
+        if (prevTs && (ts - prevTs) < 2000) {
+          return;
+        }
+        lastPageviewByVisitorRoute.set(burstKey, ts);
+
         report.totals.views += 1;
+
+        // Per-day breakdown
+        if (!report.daily[dayKey]) {
+          report.daily[dayKey] = { dateKey: dayKey, label: formatFriendlyDayLabel(dayKey), views: 0, uniqueVisitors: 0 };
+          dailyVisitorSets[dayKey] = new Set();
+        }
+        report.daily[dayKey].views += 1;
+        if (vid && !dailyVisitorSets[dayKey].has(vid)) {
+          dailyVisitorSets[dayKey].add(vid);
+          report.daily[dayKey].uniqueVisitors = dailyVisitorSets[dayKey].size;
+        }
 
         if (!vid) {
           report.devices[dev] += 1;
@@ -5650,9 +5715,17 @@
           report.referrers[sourceLabel] = (report.referrers[sourceLabel] || 0) + 1;
         }
 
-        const rKey = evt.route || "home";
-        if (!report.routes[rKey]) report.routes[rKey] = { views: 0, uniqueVisitors: 0, totalTimeSpentSec: 0 };
+        if (!report.routes[rKey]) {
+          report.routes[rKey] = {
+            route: rKey,
+            label: formatFriendlyRouteName(rKey, evt.lessonTitle),
+            views: 0,
+            uniqueVisitors: 0,
+            totalTimeSpentSec: 0
+          };
+        }
         report.routes[rKey].views += 1;
+        if (evt.lessonTitle) report.routes[rKey].label = formatFriendlyRouteName(rKey, evt.lessonTitle);
 
         if (evt.lessonSlug) {
           const slug = evt.lessonSlug;
@@ -5733,6 +5806,81 @@
     });
 
     return report;
+  }
+
+  // Silently archive newly received cloud events to analytics-events.json when admin has a GitHub token
+  // so multi-day history persists permanently beyond ntfy.sh's 12-hour TTL
+  async function autoArchiveAnalyticsToGithub() {
+    try {
+      const now = Date.now();
+      if (now - lastAutoArchiveAt < 5 * 60 * 1000) return;
+      if (!archivedEventsLoaded) return;
+      if (liveAnalyticsEventsMap.size <= archivedRemoteEventCount) return;
+
+      const pat = (localStorage.getItem("wov_github_pat") || "").trim();
+      if (!pat) return;
+
+      lastAutoArchiveAt = now;
+      const githubRepo = "ervinheylee1-hub/women-of-virtue";
+      const githubBranch = "main";
+      const authHeader = pat.startsWith("github_pat_") ? `Bearer ${pat}` : `token ${pat}`;
+
+      let analyticsSha = null;
+      let remoteEvents = [];
+      const aGet = await fetch(`https://api.github.com/repos/${githubRepo}/contents/analytics-events.json?ref=${githubBranch}`, {
+        headers: { "Authorization": authHeader, "Accept": "application/vnd.github.v3+json" }
+      });
+      if (aGet.ok) {
+        const aJson = await aGet.json();
+        analyticsSha = aJson.sha;
+        const decoded = decodeURIComponent(escape(atob((aJson.content || "").replace(/\n/g, ""))));
+        const parsed = JSON.parse(decoded);
+        if (Array.isArray(parsed)) remoteEvents = parsed;
+      }
+
+      const mergedMap = new Map();
+      const resetAt = getAnalyticsResetTimestamp();
+      remoteEvents.forEach(ev => {
+        if (!ev || !ev.type) return;
+        const ts = getEventTimestampMs(ev);
+        if (resetAt && ts < resetAt) return;
+        const k = ev.eventId || `${ts}|${ev.visitorId || ""}|${ev.type}|${ev.route || ""}|${ev.lessonSlug || ""}`;
+        mergedMap.set(k, ev);
+      });
+      liveAnalyticsEventsMap.forEach((ev, k) => {
+        const clean = { ...ev };
+        delete clean.timestampMs;
+        mergedMap.set(k, clean);
+      });
+
+      const mergedArr = Array.from(mergedMap.values())
+        .sort((a, b) => Date.parse(a.timestamp || 0) - Date.parse(b.timestamp || 0));
+      const trimmedArr = mergedArr.length > 5000 ? mergedArr.slice(mergedArr.length - 5000) : mergedArr;
+
+      if (trimmedArr.length > remoteEvents.length) {
+        const aStr = JSON.stringify(trimmedArr, null, 2) + "\n";
+        const aEncoded = btoa(unescape(encodeURIComponent(aStr)));
+        const putRes = await fetch(`https://api.github.com/repos/${githubRepo}/contents/analytics-events.json`, {
+          method: "PUT",
+          headers: {
+            "Authorization": authHeader,
+            "Accept": "application/vnd.github.v3+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Auto-archive live analytics history",
+            content: aEncoded,
+            sha: analyticsSha || undefined,
+            branch: githubBranch
+          })
+        });
+        if (putRes.ok) {
+          archivedRemoteEventCount = trimmedArr.length;
+        }
+      } else {
+        archivedRemoteEventCount = remoteEvents.length;
+      }
+    } catch {}
   }
 
   async function syncCloudAnalyticsEvents() {
@@ -5855,6 +6003,9 @@
       syncCloudAnalyticsEvents()
     ]);
 
+    // Trigger debounced background archiving to GitHub so multi-day history never expires after 12h
+    autoArchiveAnalyticsToGithub().catch(() => {});
+
     const report = buildAnalyticsReportForRange(activeAnalyticsTimeRange);
     cachedAnalyticsReport = report;
     return report;
@@ -5970,8 +6121,87 @@
       document.querySelectorAll(".analytics-filter-btn").forEach(b => {
         b.classList.toggle("is-active", (b.dataset.timeRange || "all") === activeAnalyticsTimeRange);
       });
+
+      const sinceEl = document.querySelector("#analytics-tracking-since");
+      const noteEl = document.querySelector("#analytics-timeframe-note");
+      if (report.earliestEventMs) {
+        const startDateStr = new Date(report.earliestEventMs).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+        if (sinceEl) sinceEl.textContent = `Since ${startDateStr}`;
+        const spanMs = Date.now() - report.earliestEventMs;
+        if (noteEl) {
+          if (spanMs < 24 * 60 * 60 * 1000) {
+            noteEl.hidden = false;
+            noteEl.textContent = `Live cloud tracking began ${startDateStr}. Because all recorded visits are within the last 24 hours, 7 Days, 30 Days, and All Time match today's totals and will separate automatically as additional days are recorded.`;
+          } else {
+            noteEl.hidden = true;
+          }
+        }
+      } else {
+        if (sinceEl) sinceEl.textContent = "Live";
+        if (noteEl) noteEl.hidden = true;
+      }
     } catch (tfErr) {
       console.warn("Time-frame overview render warning:", tfErr);
+    }
+
+    // 1c. Daily Activity Breakdown
+    try {
+      const dailyListEl = document.querySelector("#analytics-daily-list");
+      const daysBadgeEl = document.querySelector("#badge-days-count");
+      if (dailyListEl) {
+        dailyListEl.innerHTML = "";
+        const dayEntries = Object.values(report.daily || {}).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+        if (daysBadgeEl) daysBadgeEl.textContent = `${dayEntries.length} day${dayEntries.length === 1 ? "" : "s"}`;
+        if (dayEntries.length === 0) {
+          dailyListEl.innerHTML = `
+            <div class="analytics-referrer-row">
+              <span class="analytics-referrer-source" style="color:var(--text-muted); font-weight:500;">No daily activity recorded in this window</span>
+              <span class="analytics-referrer-count">0</span>
+            </div>
+          `;
+        } else {
+          dayEntries.slice(0, 14).forEach(day => {
+            const row = document.createElement("div");
+            row.className = "analytics-referrer-row";
+            row.innerHTML = `
+              <span class="analytics-referrer-source">${escapeHtml(day.label)}</span>
+              <span class="analytics-referrer-count">${day.views} view${day.views === 1 ? "" : "s"} · ${day.uniqueVisitors} reader${day.uniqueVisitors === 1 ? "" : "s"}</span>
+            `;
+            dailyListEl.appendChild(row);
+          });
+        }
+      }
+    } catch (dailyErr) {
+      console.warn("Daily activity render warning:", dailyErr);
+    }
+
+    // 1d. Pages Visited Breakdown (Reconciles 100% with Total Views)
+    try {
+      const pagesListEl = document.querySelector("#analytics-pages-list");
+      if (pagesListEl) {
+        pagesListEl.innerHTML = "";
+        const routeEntries = Object.values(report.routes || {}).sort((a, b) => (b.views || 0) - (a.views || 0));
+        if (routeEntries.length === 0) {
+          pagesListEl.innerHTML = `
+            <div class="analytics-referrer-row">
+              <span class="analytics-referrer-source" style="color:var(--text-muted); font-weight:500;">No page views recorded in this window</span>
+              <span class="analytics-referrer-count">0</span>
+            </div>
+          `;
+        } else {
+          routeEntries.slice(0, 10).forEach(rt => {
+            const row = document.createElement("div");
+            row.className = "analytics-referrer-row";
+            row.innerHTML = `
+              <span class="analytics-referrer-source" title="${escapeHtml(rt.label || rt.route)}">${escapeHtml(rt.label || rt.route)}</span>
+              <span class="analytics-referrer-count">${rt.views} view${rt.views === 1 ? "" : "s"}</span>
+            `;
+            pagesListEl.appendChild(row);
+          });
+        }
+      }
+    } catch (pagesErr) {
+      console.warn("Pages visited render warning:", pagesErr);
     }
 
     // 2. Device Demographics (Per Unique Reader, Exact Largest-Remainder %)

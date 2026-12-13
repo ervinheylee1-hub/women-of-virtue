@@ -16,8 +16,8 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <link rel="stylesheet" href="admin.css?v=20261212d" />
-    <script src="admin.js?v=20261212d" defer></script>
+    <link rel="stylesheet" href="admin.css?v=20261212e" />
+    <script src="admin.js?v=20261212e" defer></script>
   </head>
   <body>
     <!-- Top Global Header -->
@@ -819,6 +819,7 @@
               <div class="analytics-section-card">
                 <div class="analytics-section-title">
                   <span>Activity by Time Frame</span>
+                  <span class="analytics-badge" id="analytics-tracking-since">Live</span>
                 </div>
                 <div class="analytics-timeframe-grid">
                   <button type="button" class="analytics-timeframe-tile" data-time-range="24h" id="tf-tile-24h">
@@ -841,6 +842,28 @@
                     <span class="analytics-timeframe-views" id="tf-views-all">0 views</span>
                     <span class="analytics-timeframe-sub" id="tf-readers-all">0 unique readers</span>
                   </button>
+                </div>
+                <p class="analytics-timeframe-note" id="analytics-timeframe-note" hidden></p>
+              </div>
+
+              <!-- Daily Activity Breakdown -->
+              <div class="analytics-section-card">
+                <div class="analytics-section-title">
+                  <span>Daily Activity Breakdown</span>
+                  <span class="analytics-badge" id="badge-days-count">0 days</span>
+                </div>
+                <div id="analytics-daily-list" class="analytics-referrers-list">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <!-- Top Pages Visited -->
+              <div class="analytics-section-card">
+                <div class="analytics-section-title">
+                  <span>Pages Visited</span>
+                </div>
+                <div id="analytics-pages-list" class="analytics-referrers-list">
+                  <!-- Populated dynamically -->
                 </div>
               </div>
 
