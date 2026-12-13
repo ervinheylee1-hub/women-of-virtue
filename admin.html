@@ -16,8 +16,8 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <link rel="stylesheet" href="admin.css?v=20261212c" />
-    <script src="admin.js?v=20261212c" defer></script>
+    <link rel="stylesheet" href="admin.css?v=20261212d" />
+    <script src="admin.js?v=20261212d" defer></script>
   </head>
   <body>
     <!-- Top Global Header -->
@@ -777,13 +777,16 @@
             </div>
 
             <!-- Time-Range Filter Pill Selector -->
-            <div class="analytics-filter-bar" style="padding: 10px 14px 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--panel-border); background: #fbfaf8;">
-              <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Filter:</span>
-              <div class="analytics-time-pills" style="display: flex; gap: 4px; flex-wrap: wrap;">
-                <button type="button" class="analytics-filter-btn" data-time-range="24h" style="padding: 3px 8px; font-size: 11px; border-radius: 4px; border: 1px solid var(--panel-border); background: #fff; color: var(--text-color); cursor: pointer;">24 Hours</button>
-                <button type="button" class="analytics-filter-btn" data-time-range="7d" style="padding: 3px 8px; font-size: 11px; border-radius: 4px; border: 1px solid var(--panel-border); background: #fff; color: var(--text-color); cursor: pointer;">7 Days</button>
-                <button type="button" class="analytics-filter-btn" data-time-range="30d" style="padding: 3px 8px; font-size: 11px; border-radius: 4px; border: 1px solid var(--panel-border); background: #fff; color: var(--text-color); cursor: pointer;">30 Days</button>
-                <button type="button" class="analytics-filter-btn is-active" data-time-range="all" style="padding: 3px 8px; font-size: 11px; border-radius: 4px; border: 1px solid var(--forest); background: var(--forest); color: #fff; cursor: pointer; font-weight: 600;">All Time</button>
+            <div class="analytics-filter-bar">
+              <div class="analytics-filter-head">
+                <span class="analytics-filter-label">Time Frame</span>
+                <span class="analytics-range-caption" id="analytics-active-range-label">All Time</span>
+              </div>
+              <div class="analytics-time-pills" role="tablist" aria-label="Analytics time frame">
+                <button type="button" class="analytics-filter-btn" data-time-range="24h">24 Hours</button>
+                <button type="button" class="analytics-filter-btn" data-time-range="7d">7 Days</button>
+                <button type="button" class="analytics-filter-btn" data-time-range="30d">30 Days</button>
+                <button type="button" class="analytics-filter-btn is-active" data-time-range="all">All Time</button>
               </div>
             </div>
 
@@ -809,6 +812,35 @@
                   <div class="analytics-stat-label">Completion Rate</div>
                   <div class="analytics-stat-value" id="stat-completion-rate">0%</div>
                   <div class="analytics-stat-sub" id="stat-completions-count">0 lesson completions</div>
+                </div>
+              </div>
+
+              <!-- Time Frame Breakdown Overview (24h / 7d / 30d / All Time) -->
+              <div class="analytics-section-card">
+                <div class="analytics-section-title">
+                  <span>Activity by Time Frame</span>
+                </div>
+                <div class="analytics-timeframe-grid">
+                  <button type="button" class="analytics-timeframe-tile" data-time-range="24h" id="tf-tile-24h">
+                    <span class="analytics-timeframe-name">Last 24 Hours</span>
+                    <span class="analytics-timeframe-views" id="tf-views-24h">0 views</span>
+                    <span class="analytics-timeframe-sub" id="tf-readers-24h">0 unique readers</span>
+                  </button>
+                  <button type="button" class="analytics-timeframe-tile" data-time-range="7d" id="tf-tile-7d">
+                    <span class="analytics-timeframe-name">Last 7 Days</span>
+                    <span class="analytics-timeframe-views" id="tf-views-7d">0 views</span>
+                    <span class="analytics-timeframe-sub" id="tf-readers-7d">0 unique readers</span>
+                  </button>
+                  <button type="button" class="analytics-timeframe-tile" data-time-range="30d" id="tf-tile-30d">
+                    <span class="analytics-timeframe-name">Last 30 Days</span>
+                    <span class="analytics-timeframe-views" id="tf-views-30d">0 views</span>
+                    <span class="analytics-timeframe-sub" id="tf-readers-30d">0 unique readers</span>
+                  </button>
+                  <button type="button" class="analytics-timeframe-tile is-active" data-time-range="all" id="tf-tile-all">
+                    <span class="analytics-timeframe-name">All Time</span>
+                    <span class="analytics-timeframe-views" id="tf-views-all">0 views</span>
+                    <span class="analytics-timeframe-sub" id="tf-readers-all">0 unique readers</span>
+                  </button>
                 </div>
               </div>
 

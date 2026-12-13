@@ -5442,6 +5442,7 @@
   let analyticsRefreshTimer = null;
   let realtimeAnalyticsInitialized = false;
   let archivedEventsLoaded = false;
+  let analyticsActionsBound = false;
 
   function getAnalyticsResetTimestamp() {
     try {
@@ -5941,6 +5942,38 @@
         : `${completions} lesson completion${completions === 1 ? "" : "s"}`;
     }
 
+    // 1b. Activity by Time Frame Overview (24 Hours / 7 Days / 30 Days / All Time)
+    try {
+      const rangeDisplayNames = {
+        "24h": "Last 24 Hours",
+        "7d": "Last 7 Days",
+        "30d": "Last 30 Days",
+        "all": "All Time"
+      };
+      const captionEl = document.querySelector("#analytics-active-range-label");
+      if (captionEl) {
+        captionEl.textContent = rangeDisplayNames[activeAnalyticsTimeRange] || "All Time";
+      }
+
+      ["24h", "7d", "30d", "all"].forEach(rKey => {
+        const rReport = (rKey === activeAnalyticsTimeRange) ? report : buildAnalyticsReportForRange(rKey);
+        const rViews = rReport.totals?.views || 0;
+        const rReaders = rReport.totals?.uniqueVisitors || 0;
+        const viewsEl = document.querySelector(`#tf-views-${rKey}`);
+        const readersEl = document.querySelector(`#tf-readers-${rKey}`);
+        const tileEl = document.querySelector(`#tf-tile-${rKey}`);
+        if (viewsEl) viewsEl.textContent = `${rViews} view${rViews === 1 ? "" : "s"}`;
+        if (readersEl) readersEl.textContent = `${rReaders} unique reader${rReaders === 1 ? "" : "s"}`;
+        if (tileEl) tileEl.classList.toggle("is-active", rKey === activeAnalyticsTimeRange);
+      });
+
+      document.querySelectorAll(".analytics-filter-btn").forEach(b => {
+        b.classList.toggle("is-active", (b.dataset.timeRange || "all") === activeAnalyticsTimeRange);
+      });
+    } catch (tfErr) {
+      console.warn("Time-frame overview render warning:", tfErr);
+    }
+
     // 2. Device Demographics (Per Unique Reader, Exact Largest-Remainder %)
     const devices = report.devices || { mobile: 0, tablet: 0, desktop: 0 };
     const devCounts = {
@@ -6102,26 +6135,39 @@
     }
   }
 
+  function setAnalyticsTimeRange(range) {
+    const valid = ["24h", "7d", "30d", "all"];
+    activeAnalyticsTimeRange = valid.includes(range) ? range : "all";
+
+    document.querySelectorAll(".analytics-filter-btn").forEach(b => {
+      b.classList.toggle("is-active", (b.dataset.timeRange || "all") === activeAnalyticsTimeRange);
+    });
+    document.querySelectorAll(".analytics-timeframe-tile").forEach(t => {
+      t.classList.toggle("is-active", (t.dataset.timeRange || "all") === activeAnalyticsTimeRange);
+    });
+
+    const immediate = buildAnalyticsReportForRange(activeAnalyticsTimeRange);
+    cachedAnalyticsReport = immediate;
+    renderAnalyticsDashboard(immediate, false);
+    loadAndRenderAnalyticsDashboard(false, false);
+  }
+
   function setupAnalyticsActions() {
     // Begin real-time cloud SSE + preload archived & cloud analytics immediately on dashboard entry
     startRealtimeAnalyticsStream();
-    fetchAnalyticsData().catch(() => {});
+    fetchAnalyticsData().then(report => {
+      if (viewAnalytics && !viewAnalytics.hidden) {
+        renderAnalyticsDashboard(report, false);
+      }
+    }).catch(() => {});
 
-    // Time-range filter pills (24h, 7d, 30d, all)
-    const filterBtns = document.querySelectorAll(".analytics-filter-btn");
-    filterBtns.forEach(btn => {
+    if (analyticsActionsBound) return;
+    analyticsActionsBound = true;
+
+    // Time-range filter pills & clickable overview tiles (24h, 7d, 30d, all)
+    document.querySelectorAll(".analytics-filter-btn, .analytics-timeframe-tile").forEach(btn => {
       btn.addEventListener("click", () => {
-        const range = btn.dataset.timeRange || "all";
-        activeAnalyticsTimeRange = range;
-        filterBtns.forEach(b => {
-          const isActive = b === btn;
-          b.classList.toggle("is-active", isActive);
-          b.style.background = isActive ? "var(--forest)" : "#fff";
-          b.style.color = isActive ? "#fff" : "var(--text-color)";
-          b.style.borderColor = isActive ? "var(--forest)" : "var(--panel-border)";
-          b.style.fontWeight = isActive ? "600" : "400";
-        });
-        loadAndRenderAnalyticsDashboard(false, false);
+        setAnalyticsTimeRange(btn.dataset.timeRange || "all");
       });
     });
 
