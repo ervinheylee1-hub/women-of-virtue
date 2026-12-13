@@ -5540,10 +5540,15 @@
   async function loadArchivedAnalyticsEvents(forceReload = false) {
     if (archivedEventsLoaded && !forceReload) return;
     const bust = Date.now();
-    const urls = [
-      `./analytics-events.json?t=${bust}`,
-      `https://raw.githubusercontent.com/ervinheylee1-hub/women-of-virtue/main/analytics-events.json?t=${bust}`
-    ];
+    const urls = [];
+    if (window.location && window.location.protocol !== "file:") {
+      urls.push(`./analytics-events.json?t=${bust}`);
+      if (window.location.origin && window.location.origin !== "null") {
+        urls.push(`${window.location.origin}/analytics-events.json?t=${bust}`);
+      }
+    }
+    urls.push(`https://raw.githubusercontent.com/ervinheylee1-hub/women-of-virtue/main/analytics-events.json?t=${bust}`);
+
     for (const url of urls) {
       try {
         // Omit custom RequestInit cache/headers so cross-origin raw.githubusercontent.com never triggers a 403 CORS preflight
@@ -5962,59 +5967,63 @@
     if (valTab) valTab.textContent = `${devPcts.tablet}% (${devCounts.tablet})`;
 
     // 3. Devotionals Lessons Breakdown
-    const lessonsListEl = document.querySelector("#analytics-lessons-list");
-    const badgeCount = document.querySelector("#badge-lessons-count");
-    if (lessonsListEl) {
-      lessonsListEl.innerHTML = "";
+    try {
+      const lessonsListEl = document.querySelector("#analytics-lessons-list");
+      const badgeCount = document.querySelector("#badge-lessons-count");
+      if (lessonsListEl) {
+        lessonsListEl.innerHTML = "";
 
-      ensureDevotionalsInitialized();
-      const allDevotionals = (content.devotionals && content.devotionals.length > 0) ? content.devotionals : DEFAULT_DEVOTIONALS;
-      const catalogLessons = [];
-      allDevotionals.forEach(course => {
-        (course.lessons || []).forEach(l => {
-          catalogLessons.push({
-            slug: l.slug,
-            title: l.title || l.slug,
-            courseTitle: course.title
+        ensureDevotionalsInitialized();
+        const allDevotionals = (content.devotionals && content.devotionals.length > 0) ? content.devotionals : DEFAULT_DEVOTIONALS;
+        const catalogLessons = [];
+        allDevotionals.forEach(course => {
+          (course.lessons || []).forEach(l => {
+            catalogLessons.push({
+              slug: l.slug,
+              title: l.title || l.slug,
+              courseTitle: course.title
+            });
           });
         });
-      });
 
-      if (badgeCount) badgeCount.textContent = `${catalogLessons.length} lessons`;
+        if (badgeCount) badgeCount.textContent = `${catalogLessons.length} lessons`;
 
-      if (catalogLessons.length === 0) {
-        lessonsListEl.innerHTML = `<p class="settings-note" style="margin:0;">No devotionals created yet.</p>`;
-      } else {
-        const statsLessons = report.lessons || {};
+        if (catalogLessons.length === 0) {
+          lessonsListEl.innerHTML = `<p class="settings-note" style="margin:0;">No devotionals created yet.</p>`;
+        } else {
+          const statsLessons = report.lessons || {};
 
-        catalogLessons.forEach(item => {
-          const lStat = statsLessons[item.slug] || { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
-          const lViews = lStat.views || 0;
-          const lUniques = lStat.uniqueVisitors || 0;
-          const lDone = lStat.completions || 0;
-          const denom = lUniques > 0 ? lUniques : lViews;
-          const lRate = denom > 0 ? Math.min(100, Math.round((lDone / denom) * 100)) : 0;
-          const lAvgSec = denom > 0 ? Math.round((lStat.totalTimeSpentSec || 0) / denom) : 0;
+          catalogLessons.forEach(item => {
+            const lStat = statsLessons[item.slug] || { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
+            const lViews = lStat.views || 0;
+            const lUniques = lStat.uniqueVisitors || 0;
+            const lDone = lStat.completions || 0;
+            const denom = lUniques > 0 ? lUniques : lViews;
+            const lRate = denom > 0 ? Math.min(100, Math.round((lDone / denom) * 100)) : 0;
+            const lAvgSec = denom > 0 ? Math.round((lStat.totalTimeSpentSec || 0) / denom) : 0;
 
-          const row = document.createElement("div");
-          row.className = "analytics-lesson-row";
-          row.innerHTML = `
-            <div class="analytics-lesson-head">
-              <span class="analytics-lesson-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
-              <span class="analytics-lesson-views">${lViews} view${lViews === 1 ? "" : "s"}</span>
-            </div>
-            <div class="analytics-progress-track" title="Completion Rate: ${lRate}%">
-              <div class="analytics-progress-fill" style="width: ${lRate}%;"></div>
-            </div>
-            <div class="analytics-lesson-meta">
-              <span>👥 ${lUniques} unique reader${lUniques === 1 ? "" : "s"}</span>
-              <span>✓ ${lDone} completed (${lRate}%)</span>
-              <span>⏱ ${formatDuration(lAvgSec)} avg</span>
-            </div>
-          `;
-          lessonsListEl.appendChild(row);
-        });
+            const row = document.createElement("div");
+            row.className = "analytics-lesson-row";
+            row.innerHTML = `
+              <div class="analytics-lesson-head">
+                <span class="analytics-lesson-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+                <span class="analytics-lesson-views">${lViews} view${lViews === 1 ? "" : "s"}</span>
+              </div>
+              <div class="analytics-progress-track" title="Completion Rate: ${lRate}%">
+                <div class="analytics-progress-fill" style="width: ${lRate}%;"></div>
+              </div>
+              <div class="analytics-lesson-meta">
+                <span>👥 ${lUniques} unique reader${lUniques === 1 ? "" : "s"}</span>
+                <span>✓ ${lDone} completed (${lRate}%)</span>
+                <span>⏱ ${formatDuration(lAvgSec)} avg</span>
+              </div>
+            `;
+            lessonsListEl.appendChild(row);
+          });
+        }
       }
+    } catch (lessonRenderErr) {
+      console.warn("Analytics lessons render warning:", lessonRenderErr);
     }
 
     // 4. Subscribers & Audience (Email-only subscriptions)
@@ -6084,7 +6093,7 @@
       const rangeLabels = { "24h": "Last 24h", "7d": "Last 7d", "30d": "Last 30d", "all": "All Time" };
       const rangeLabel = rangeLabels[activeAnalyticsTimeRange] || "All Time";
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      updatedEl.textContent = `${rangeLabel} • Live • ${timeStr}`;
+      updatedEl.textContent = `${rangeLabel} • ${liveAnalyticsEventsMap.size} events • ${timeStr}`;
     }
 
     const restoreBtn = document.querySelector("#btn-restore-analytics");
