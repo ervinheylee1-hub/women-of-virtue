@@ -5428,7 +5428,10 @@
   const ANALYTICS_CLOUD_TOPIC = "https://ntfy.sh/wov-analytics-live-6f9d4462";
   const SUBSCRIBERS_CLOUD_TOPIC = "https://ntfy.sh/wov-subscribers-live-6f9d4462";
   const ANALYTICS_EVENTS_KEY = "wov_analytics_live_events";
-  const ANALYTICS_RESET_KEY = "wov_analytics_reset_at";
+  const ANALYTICS_RESET_KEY = "wov_analytics_reset_at_v2";
+
+  // Clear any stale legacy reset timestamp that could silently hide real recorded events
+  try { localStorage.removeItem("wov_analytics_reset_at"); } catch {}
 
   let cachedAnalyticsReport = null;
   let serverAnalyticsBaseline = null;
@@ -5534,21 +5537,23 @@
     } catch {}
   }
 
-  async function loadArchivedAnalyticsEvents() {
-    if (archivedEventsLoaded) return;
-    archivedEventsLoaded = true;
+  async function loadArchivedAnalyticsEvents(forceReload = false) {
+    if (archivedEventsLoaded && !forceReload) return;
+    const bust = Date.now();
     const urls = [
-      `./analytics-events.json?t=${Date.now()}`,
-      `https://raw.githubusercontent.com/ervinheylee1-hub/women-of-virtue/main/analytics-events.json?t=${Date.now()}`
+      `./analytics-events.json?t=${bust}`,
+      `https://raw.githubusercontent.com/ervinheylee1-hub/women-of-virtue/main/analytics-events.json?t=${bust}`
     ];
     for (const url of urls) {
       try {
-        const res = await fetch(url, { cache: "no-store" });
+        // Omit custom RequestInit cache/headers so cross-origin raw.githubusercontent.com never triggers a 403 CORS preflight
+        const res = await fetch(url);
         if (!res.ok) continue;
         const list = await res.json();
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           list.forEach(evt => ingestLiveAnalyticsEvent(evt, false));
-          break;
+          archivedEventsLoaded = true;
+          return;
         }
       } catch {}
     }
@@ -5726,7 +5731,7 @@
 
   async function syncCloudAnalyticsEvents() {
     try {
-      const res = await fetch(`${ANALYTICS_CLOUD_TOPIC}/json?poll=1&since=all`, { cache: "no-store" });
+      const res = await fetch(`${ANALYTICS_CLOUD_TOPIC}/json?poll=1&since=all&_t=${Date.now()}`);
       if (!res.ok) return 0;
       const text = await res.text();
       const lines = text.trim().split("\n").filter(Boolean);
@@ -5736,6 +5741,9 @@
           const item = JSON.parse(line);
           if (item.event === "message" && item.message) {
             const evt = JSON.parse(item.message);
+            if (evt && !evt.timestamp && item.time) {
+              evt.timestamp = new Date(item.time * 1000).toISOString();
+            }
             if (ingestLiveAnalyticsEvent(evt, false)) added++;
           }
         } catch {}
@@ -5834,28 +5842,47 @@
     }
   }
 
-  async function fetchAnalyticsData() {
+  async function fetchAnalyticsData(forceReloadArchive = false) {
     loadPersistedLiveAnalyticsEvents();
-    await loadArchivedAnalyticsEvents();
-    await syncCloudAnalyticsEvents();
+    await Promise.allSettled([
+      loadArchivedAnalyticsEvents(forceReloadArchive),
+      syncCloudAnalyticsEvents()
+    ]);
 
     const report = buildAnalyticsReportForRange(activeAnalyticsTimeRange);
     cachedAnalyticsReport = report;
     return report;
   }
 
-  async function loadAndRenderAnalyticsDashboard(isSilentPoll = false) {
+  async function loadAndRenderAnalyticsDashboard(isSilentPoll = false, forceReloadArchive = false) {
     startRealtimeAnalyticsStream();
+    loadPersistedLiveAnalyticsEvents();
+
+    // Render immediately with whatever events are already loaded so switching tabs/timeframes never flashes stale 0s
+    if (!isSilentPoll && liveAnalyticsEventsMap.size > 0) {
+      const quickReport = buildAnalyticsReportForRange(activeAnalyticsTimeRange);
+      cachedAnalyticsReport = quickReport;
+      renderAnalyticsDashboard(quickReport, false);
+    }
+
     const prevViews = cachedAnalyticsReport?.totals?.views;
     const prevTime = cachedAnalyticsReport?.totals?.totalTimeSpentSec;
-    const report = await fetchAnalyticsData();
-    // Ensure subscribers are loaded so the audience card stays in sync
-    if (typeof loadSubscribers === "function") {
-      try { await loadSubscribers(); } catch {}
-    }
+
+    // Fetch analytics & subscribers in parallel without blocking analytics rendering on subscribers
+    const subsPromise = (typeof loadSubscribers === "function")
+      ? loadSubscribers().catch(() => {})
+      : Promise.resolve();
+
+    const report = await fetchAnalyticsData(forceReloadArchive);
     const didChange = isSilentPoll && prevViews !== undefined &&
       (report.totals?.views !== prevViews || report.totals?.totalTimeSpentSec !== prevTime);
     renderAnalyticsDashboard(report, didChange);
+
+    // Once subscribers finish loading, refresh the audience card smoothly
+    await subsPromise;
+    if (viewAnalytics && !viewAnalytics.hidden) {
+      renderAnalyticsDashboard(buildAnalyticsReportForRange(activeAnalyticsTimeRange), false);
+    }
   }
 
   function formatDuration(seconds) {
@@ -6054,14 +6081,22 @@
 
     const updatedEl = document.querySelector("#analytics-last-updated");
     if (updatedEl) {
+      const rangeLabels = { "24h": "Last 24h", "7d": "Last 7d", "30d": "Last 30d", "all": "All Time" };
+      const rangeLabel = rangeLabels[activeAnalyticsTimeRange] || "All Time";
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      updatedEl.textContent = `Live • Updated ${timeStr}`;
+      updatedEl.textContent = `${rangeLabel} • Live • ${timeStr}`;
+    }
+
+    const restoreBtn = document.querySelector("#btn-restore-analytics");
+    if (restoreBtn) {
+      restoreBtn.hidden = getAnalyticsResetTimestamp() <= 0;
     }
   }
 
   function setupAnalyticsActions() {
-    // Begin real-time cloud SSE + cross-tab analytics syncing immediately
+    // Begin real-time cloud SSE + preload archived & cloud analytics immediately on dashboard entry
     startRealtimeAnalyticsStream();
+    fetchAnalyticsData().catch(() => {});
 
     // Time-range filter pills (24h, 7d, 30d, all)
     const filterBtns = document.querySelectorAll(".analytics-filter-btn");
@@ -6077,7 +6112,7 @@
           b.style.borderColor = isActive ? "var(--forest)" : "var(--panel-border)";
           b.style.fontWeight = isActive ? "600" : "400";
         });
-        loadAndRenderAnalyticsDashboard();
+        loadAndRenderAnalyticsDashboard(false, false);
       });
     });
 
@@ -6087,12 +6122,22 @@
         refreshBtn.disabled = true;
         refreshBtn.textContent = "Loading…";
         try {
-          await loadAndRenderAnalyticsDashboard();
+          await loadAndRenderAnalyticsDashboard(false, true);
           showToast("Analytics metrics refreshed!", "success");
         } finally {
           refreshBtn.disabled = false;
           refreshBtn.textContent = "↻ Refresh";
         }
+      });
+    }
+
+    const restoreBtn = document.querySelector("#btn-restore-analytics");
+    if (restoreBtn) {
+      restoreBtn.addEventListener("click", async () => {
+        localStorage.removeItem(ANALYTICS_RESET_KEY);
+        archivedEventsLoaded = false;
+        await loadAndRenderAnalyticsDashboard(false, true);
+        showToast("All recorded analytics data restored!", "success");
       });
     }
 

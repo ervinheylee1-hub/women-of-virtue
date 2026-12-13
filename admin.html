@@ -16,8 +16,8 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <link rel="stylesheet" href="admin.css?v=20261212a" />
-    <script src="admin.js?v=20261212a" defer></script>
+    <link rel="stylesheet" href="admin.css?v=20261212b" />
+    <script src="admin.js?v=20261212b" defer></script>
   </head>
   <body>
     <!-- Top Global Header -->
@@ -872,9 +872,12 @@
               </div>
 
               <!-- Reset Action -->
-              <div style="padding:10px 4px 16px; display:flex; justify-content:space-between; align-items:center;">
+              <div style="padding:10px 4px 16px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span style="font-size:11px; color:var(--text-muted);" id="analytics-last-updated">Updated just now</span>
-                <button class="small-quiet-btn" id="btn-reset-analytics" type="button" style="color:#c94a4a; font-size:11px;">Reset Stats</button>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button class="small-quiet-btn" id="btn-restore-analytics" type="button" style="color:var(--forest); font-size:11px;" hidden>Restore Data</button>
+                  <button class="small-quiet-btn" id="btn-reset-analytics" type="button" style="color:#c94a4a; font-size:11px;">Reset Stats</button>
+                </div>
               </div>
             </div>
           </div>
