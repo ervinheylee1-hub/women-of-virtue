@@ -16,8 +16,8 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <link rel="stylesheet" href="admin.css?v=20261211a" />
-    <script src="admin.js?v=20261211a" defer></script>
+    <link rel="stylesheet" href="admin.css?v=20261212a" />
+    <script src="admin.js?v=20261212a" defer></script>
   </head>
   <body>
     <!-- Top Global Header -->
@@ -802,13 +802,13 @@
                 </div>
                 <div class="analytics-stat-card">
                   <div class="analytics-stat-label">Avg. Reading Time</div>
-                  <div class="analytics-stat-value" id="stat-avg-time">0m</div>
-                  <div class="analytics-stat-sub">Per session</div>
+                  <div class="analytics-stat-value" id="stat-avg-time">0s</div>
+                  <div class="analytics-stat-sub">Per reader</div>
                 </div>
                 <div class="analytics-stat-card">
                   <div class="analytics-stat-label">Completion Rate</div>
                   <div class="analytics-stat-value" id="stat-completion-rate">0%</div>
-                  <div class="analytics-stat-sub" id="stat-completions-count">0 completed</div>
+                  <div class="analytics-stat-sub" id="stat-completions-count">0 lesson completions</div>
                 </div>
               </div>
 
@@ -818,9 +818,9 @@
                   <span>Device Demographics</span>
                 </div>
                 <div class="device-meter-bar">
-                  <div class="device-meter-segment seg-mobile" id="device-seg-mobile" style="width:33.3%;" title="Mobile"></div>
-                  <div class="device-meter-segment seg-desktop" id="device-seg-desktop" style="width:33.3%;" title="Desktop"></div>
-                  <div class="device-meter-segment seg-tablet" id="device-seg-tablet" style="width:33.4%;" title="Tablet"></div>
+                  <div class="device-meter-segment seg-mobile" id="device-seg-mobile" style="width:0%;" title="Mobile"></div>
+                  <div class="device-meter-segment seg-desktop" id="device-seg-desktop" style="width:0%;" title="Desktop"></div>
+                  <div class="device-meter-segment seg-tablet" id="device-seg-tablet" style="width:0%;" title="Tablet"></div>
                 </div>
                 <div class="device-legend-row">
                   <div class="device-legend-item"><span class="legend-dot dot-mobile"></span>Mobile: <strong id="device-val-mobile">0%</strong></div>
@@ -849,15 +849,11 @@
                   <span>Subscribers &amp; Audience</span>
                   <span class="analytics-badge" id="badge-analytics-subscribers-count">0 subscribers</span>
                 </div>
-                <p class="settings-note" style="margin-bottom:10px;">Subscribers opted in for email newsletters and text message notifications.</p>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
-                  <div style="background:rgba(212,150,125,0.12); border-radius:6px; padding:8px 10px; border-left:3px solid var(--accent-color);">
-                    <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Email Newsletters</div>
-                    <div style="font-size:18px; font-weight:700; color:var(--accent-color); margin-top:2px;" id="analytics-sub-email-count">0</div>
-                  </div>
-                  <div style="background:rgba(38,53,47,0.08); border-radius:6px; padding:8px 10px; border-left:3px solid var(--forest, #26352f);">
-                    <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">SMS / Text Alerts</div>
-                    <div style="font-size:18px; font-weight:700; color:var(--forest, #26352f); margin-top:2px;" id="analytics-sub-sms-count">0</div>
+                <p class="settings-note" style="margin-bottom:10px;">Active readers opted in for email devotional notifications.</p>
+                <div style="margin-bottom:10px;">
+                  <div style="background:rgba(212,150,125,0.12); border-radius:6px; padding:8px 10px; border-left:3px solid var(--accent-color); display:flex; justify-content:space-between; align-items:center;">
+                    <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Email Newsletter Subscribers</div>
+                    <div style="font-size:18px; font-weight:700; color:var(--accent-color);" id="analytics-sub-email-count">0</div>
                   </div>
                 </div>
                 <div id="analytics-subscribers-summary-list" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;">

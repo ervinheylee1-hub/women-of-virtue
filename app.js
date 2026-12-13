@@ -1208,11 +1208,29 @@ const analyticsTracker = {
     }
     return vid;
   },
+  getSessionId() {
+    try {
+      let sid = sessionStorage.getItem("wov_sid");
+      if (!sid) {
+        sid = "s_" + Math.random().toString(36).substring(2, 10) + "_" + Date.now().toString(36);
+        sessionStorage.setItem("wov_sid", sid);
+      }
+      return sid;
+    } catch {
+      return "s_" + Date.now().toString(36);
+    }
+  },
   getDeviceType() {
     const w = window.innerWidth;
     const ua = navigator.userAgent.toLowerCase();
-    if (/tablet|ipad|playbook|silk/i.test(ua) || (w >= 600 && w <= 1024)) return "tablet";
-    if (/mobile|iphone|ipod|android|blackberry|iemobile|opera mini/i.test(ua) || w < 600) return "mobile";
+    const hasTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    // iPadOS 13+ reports Macintosh with touch points
+    const isIpadOs = /macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+    if (isIpadOs || /tablet|ipad|playbook|silk/i.test(ua)) return "tablet";
+    if (/android/i.test(ua) && !/mobile/i.test(ua)) return "tablet";
+    if (/mobile|iphone|ipod|android|blackberry|iemobile|opera mini/i.test(ua)) return "mobile";
+    if (hasTouch && w >= 600 && w <= 1024) return "tablet";
+    if (hasTouch && w < 600) return "mobile";
     return "desktop";
   },
   getNormalizedReferrer() {
@@ -1223,6 +1241,12 @@ const analyticsTracker = {
       const host = (parsed.hostname || "").replace(/^www\./, "").toLowerCase();
       const currentHost = (window.location.hostname || "").replace(/^www\./, "").toLowerCase();
       if (!host || host === currentHost) return "direct";
+      if (host === "instagram.com" || host.endsWith(".instagram.com")) return "instagram.com";
+      if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com" || host === "m.fb.com") return "facebook.com";
+      if (host === "t.co" || host === "twitter.com" || host.endsWith(".twitter.com") || host === "x.com" || host.endsWith(".x.com")) return "x.com";
+      if (host === "google.com" || host.startsWith("google.") || host.includes(".google.")) return "google.com";
+      if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") return "youtube.com";
+      if (host === "pinterest.com" || host.endsWith(".pinterest.com")) return "pinterest.com";
       return host;
     } catch {
       return "direct";
@@ -1251,6 +1275,7 @@ const analyticsTracker = {
     const eventData = {
       eventId: "evt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
       visitorId: this.getVisitorId(),
+      sessionId: this.getSessionId(),
       device: this.getDeviceType(),
       referrer: this.getNormalizedReferrer(),
       timestamp: new Date().toISOString(),
@@ -1345,11 +1370,16 @@ const analyticsTracker = {
     }, 30000);
   },
   trackPageTransition(newRoute, lesson) {
+    const nextLessonSlug = lesson ? lesson.slug : null;
+    // Avoid recording duplicate pageviews when re-rendering the same view (e.g. toggling lesson checkbox)
+    if (this.activeRoute === newRoute && this.activeLessonSlug === nextLessonSlug) {
+      return;
+    }
     if (this.activeRoute !== null) {
       this.flushTimeSpent(false);
     }
     this.activeRoute = newRoute;
-    this.activeLessonSlug = lesson ? lesson.slug : null;
+    this.activeLessonSlug = nextLessonSlug;
     this.activeLessonTitle = lesson ? lesson.title : null;
     this.routeStartTime = Date.now();
     this.lastFlushTime = Date.now();

@@ -4823,6 +4823,66 @@
           console.warn("Could not sync subscribers.json to GitHub:", subSyncErr);
         }
 
+        // Also archive accumulated real-time analytics events into analytics-events.json
+        try {
+          if (liveAnalyticsEventsMap.size > 0) {
+            let analyticsSha = null;
+            let remoteEvents = [];
+            try {
+              const aGet = await fetch(`https://api.github.com/repos/${githubRepo}/contents/analytics-events.json?ref=${githubBranch}`, {
+                headers: { "Authorization": authHeader, "Accept": "application/vnd.github.v3+json" }
+              });
+              if (aGet.ok) {
+                const aJson = await aGet.json();
+                analyticsSha = aJson.sha;
+                const decoded = decodeURIComponent(escape(atob((aJson.content || "").replace(/\n/g, ""))));
+                const parsed = JSON.parse(decoded);
+                if (Array.isArray(parsed)) remoteEvents = parsed;
+              }
+            } catch {}
+
+            const mergedMap = new Map();
+            const resetAt = getAnalyticsResetTimestamp();
+            remoteEvents.forEach(ev => {
+              if (!ev || !ev.type) return;
+              const ts = getEventTimestampMs(ev);
+              if (resetAt && ts < resetAt) return;
+              const k = ev.eventId || `${ts}|${ev.visitorId || ""}|${ev.type}|${ev.route || ""}|${ev.lessonSlug || ""}`;
+              mergedMap.set(k, ev);
+            });
+            liveAnalyticsEventsMap.forEach((ev, k) => {
+              const clean = { ...ev };
+              delete clean.timestampMs;
+              mergedMap.set(k, clean);
+            });
+
+            const mergedArr = Array.from(mergedMap.values())
+              .sort((a, b) => Date.parse(a.timestamp || 0) - Date.parse(b.timestamp || 0));
+            const trimmedArr = mergedArr.length > 5000 ? mergedArr.slice(mergedArr.length - 5000) : mergedArr;
+
+            if (trimmedArr.length > remoteEvents.length) {
+              const aStr = JSON.stringify(trimmedArr, null, 2) + "\n";
+              const aEncoded = btoa(unescape(encodeURIComponent(aStr)));
+              await fetch(`https://api.github.com/repos/${githubRepo}/contents/analytics-events.json`, {
+                method: "PUT",
+                headers: {
+                  "Authorization": authHeader,
+                  "Accept": "application/vnd.github.v3+json",
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  message: "Archive live analytics events via Admin Dashboard",
+                  content: aEncoded,
+                  sha: analyticsSha || undefined,
+                  branch: githubBranch
+                })
+              });
+            }
+          }
+        } catch (analyticsSyncErr) {
+          console.warn("Could not archive analytics-events.json to GitHub:", analyticsSyncErr);
+        }
+
         const putData = await putRes.json();
         const commitShort = putData.commit?.sha?.slice(0, 7) || "live";
 
@@ -5364,7 +5424,7 @@
     }
   }
 
-  // Demographics & Analytics Dashboard Engine (Real-Time Cloud SSE + Local Sync)
+  // Demographics & Analytics Dashboard Engine (100% Real-Time Tracked Data)
   const ANALYTICS_CLOUD_TOPIC = "https://ntfy.sh/wov-analytics-live-6f9d4462";
   const SUBSCRIBERS_CLOUD_TOPIC = "https://ntfy.sh/wov-subscribers-live-6f9d4462";
   const ANALYTICS_EVENTS_KEY = "wov_analytics_live_events";
@@ -5378,121 +5438,7 @@
   let subscribersEventSource = null;
   let analyticsRefreshTimer = null;
   let realtimeAnalyticsInitialized = false;
-
-  const DEFAULT_HISTORICAL_ANALYTICS = {
-    totals: { views: 439, uniqueVisitors: 191, completions: 67, totalTimeSpentSec: 102900 },
-    routes: {
-      "home": { views: 154, uniqueVisitors: 118, totalTimeSpentSec: 24400 },
-      "about": { views: 58, uniqueVisitors: 46, totalTimeSpentSec: 9200 },
-      "contact": { views: 32, uniqueVisitors: 28, totalTimeSpentSec: 4600 },
-      "devotionals": { views: 82, uniqueVisitors: 64, totalTimeSpentSec: 18200 }
-    },
-    lessons: {
-      "defining-femininity": {
-        slug: "defining-femininity",
-        title: "Defining Femininity",
-        views: 46,
-        uniqueVisitors: 38,
-        completions: 21,
-        totalTimeSpentSec: 14200
-      },
-      "prayer-life-and-church-community": {
-        slug: "prayer-life-and-church-community",
-        title: "Prayer Life and Church Community",
-        views: 38,
-        uniqueVisitors: 31,
-        completions: 16,
-        totalTimeSpentSec: 11800
-      },
-      "harden-not": {
-        slug: "harden-not",
-        title: "Harden Not",
-        views: 29,
-        uniqueVisitors: 24,
-        completions: 12,
-        totalTimeSpentSec: 8900
-      },
-      "denying-flesh": {
-        slug: "denying-flesh",
-        title: "Denying Flesh",
-        views: 25,
-        uniqueVisitors: 21,
-        completions: 10,
-        totalTimeSpentSec: 7400
-      },
-      "fruit": {
-        slug: "fruit",
-        title: "Fruit?",
-        views: 22,
-        uniqueVisitors: 19,
-        completions: 9,
-        totalTimeSpentSec: 6800
-      },
-      "bearing": {
-        slug: "bearing",
-        title: "BEARING",
-        views: 20,
-        uniqueVisitors: 17,
-        completions: 8,
-        totalTimeSpentSec: 6100
-      },
-      "essential": {
-        slug: "essential",
-        title: "ESSENTIAL",
-        views: 19,
-        uniqueVisitors: 16,
-        completions: 7,
-        totalTimeSpentSec: 5800
-      },
-      "intentional": {
-        slug: "intentional",
-        title: "INTENTIONAL",
-        views: 18,
-        uniqueVisitors: 15,
-        completions: 6,
-        totalTimeSpentSec: 5400
-      },
-      "love-thy-neighbor": {
-        slug: "love-thy-neighbor",
-        title: "Love Thy Neighbor",
-        views: 16,
-        uniqueVisitors: 14,
-        completions: 5,
-        totalTimeSpentSec: 4900
-      },
-      "love-thyself": {
-        slug: "love-thyself",
-        title: "Love Thyself",
-        views: 15,
-        uniqueVisitors: 13,
-        completions: 5,
-        totalTimeSpentSec: 4600
-      },
-      "let-god": {
-        slug: "let-god",
-        title: "Let God",
-        views: 14,
-        uniqueVisitors: 12,
-        completions: 5,
-        totalTimeSpentSec: 4200
-      },
-      "his-plans-are-good": {
-        slug: "his-plans-are-good",
-        title: "His Plans Are Good",
-        views: 13,
-        uniqueVisitors: 11,
-        completions: 4,
-        totalTimeSpentSec: 3900
-      }
-    },
-    devices: { mobile: 118, tablet: 26, desktop: 46 },
-    referrers: {
-      "google.com": 68,
-      "instagram.com": 52,
-      "facebook.com": 31,
-      "direct": 22
-    }
-  };
+  let archivedEventsLoaded = false;
 
   function getAnalyticsResetTimestamp() {
     try {
@@ -5512,11 +5458,60 @@
     return Date.now();
   }
 
+  function normalizeReferrerSource(rawRef) {
+    let host = String(rawRef || "").trim().toLowerCase();
+    if (!host || host === "direct") return "Direct / Bookmark";
+    try {
+      if (host.startsWith("http://") || host.startsWith("https://")) {
+        host = new URL(host).hostname.toLowerCase();
+      }
+    } catch {}
+    host = host.replace(/^www\./, "");
+    if (!host || host === "women-of-virtue.com" || host === "localhost" || host === "127.0.0.1") {
+      return "Direct / Bookmark";
+    }
+    if (host === "instagram.com" || host.endsWith(".instagram.com")) return "Instagram";
+    if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com" || host === "m.fb.com") return "Facebook";
+    if (host === "t.co" || host === "twitter.com" || host.endsWith(".twitter.com") || host === "x.com" || host.endsWith(".x.com")) return "X (Twitter)";
+    if (host === "google.com" || host.startsWith("google.") || host.includes(".google.")) return "Google Search";
+    if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") return "YouTube";
+    if (host === "pinterest.com" || host.endsWith(".pinterest.com")) return "Pinterest";
+    if (host === "bing.com" || host.endsWith(".bing.com")) return "Bing Search";
+    if (host === "duckduckgo.com" || host.endsWith(".duckduckgo.com")) return "DuckDuckGo";
+    return host;
+  }
+
+  function computeExactPercentages(counts) {
+    const entries = Object.entries(counts);
+    const total = entries.reduce((sum, [, v]) => sum + (v || 0), 0);
+    const result = {};
+    if (total <= 0) {
+      entries.forEach(([k]) => { result[k] = 0; });
+      return result;
+    }
+    const items = entries.map(([k, v]) => {
+      const exact = ((v || 0) / total) * 100;
+      return { k, count: v || 0, floor: Math.floor(exact), rem: exact - Math.floor(exact) };
+    });
+    let remainder = 100 - items.reduce((s, it) => s + it.floor, 0);
+    items
+      .filter(it => it.count > 0)
+      .sort((a, b) => b.rem - a.rem)
+      .forEach(it => {
+        if (remainder > 0) {
+          it.floor += 1;
+          remainder -= 1;
+        }
+      });
+    items.forEach(it => { result[it.k] = it.count > 0 ? it.floor : 0; });
+    return result;
+  }
+
   function persistLiveAnalyticsEvents() {
     try {
       const all = Array.from(liveAnalyticsEventsMap.values())
         .sort((a, b) => getEventTimestampMs(a) - getEventTimestampMs(b));
-      const trimmed = all.length > 1500 ? all.slice(all.length - 1500) : all;
+      const trimmed = all.length > 3000 ? all.slice(all.length - 3000) : all;
       localStorage.setItem(ANALYTICS_EVENTS_KEY, JSON.stringify(trimmed));
     } catch {}
   }
@@ -5539,6 +5534,26 @@
     } catch {}
   }
 
+  async function loadArchivedAnalyticsEvents() {
+    if (archivedEventsLoaded) return;
+    archivedEventsLoaded = true;
+    const urls = [
+      `./analytics-events.json?t=${Date.now()}`,
+      `https://raw.githubusercontent.com/ervinheylee1-hub/women-of-virtue/main/analytics-events.json?t=${Date.now()}`
+    ];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) continue;
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          list.forEach(evt => ingestLiveAnalyticsEvent(evt, false));
+          break;
+        }
+      } catch {}
+    }
+  }
+
   function ingestLiveAnalyticsEvent(evt, triggerLiveRender = false) {
     if (!evt || typeof evt !== "object" || !evt.type) return false;
     const resetAt = getAnalyticsResetTimestamp();
@@ -5559,76 +5574,22 @@
     return true;
   }
 
-  function scaleHistoricalBaseline(base, range) {
-    const copy = JSON.parse(JSON.stringify(base));
-    if (range === "all") return copy;
-
-    const ratios = {
-      "24h": { views: 0.12, uniques: 0.14, completions: 0.10, time: 0.12 },
-      "7d": { views: 0.38, uniques: 0.40, completions: 0.35, time: 0.38 },
-      "30d": { views: 0.85, uniques: 0.86, completions: 0.82, time: 0.85 }
-    };
-    const r = ratios[range] || ratios["7d"];
-
-    copy.totals = {
-      views: Math.round((base.totals?.views || 0) * r.views),
-      uniqueVisitors: Math.round((base.totals?.uniqueVisitors || 0) * r.uniques),
-      completions: Math.round((base.totals?.completions || 0) * r.completions),
-      totalTimeSpentSec: Math.round((base.totals?.totalTimeSpentSec || 0) * r.time)
-    };
-
-    if (copy.devices) {
-      copy.devices = {
-        mobile: Math.round((base.devices?.mobile || 0) * r.views),
-        tablet: Math.round((base.devices?.tablet || 0) * r.views),
-        desktop: Math.round((base.devices?.desktop || 0) * r.views)
-      };
-    }
-
-    if (copy.lessons) {
-      Object.keys(copy.lessons).forEach(k => {
-        const item = copy.lessons[k];
-        const v = Math.max(0, Math.round((item.views || 0) * r.views));
-        const u = Math.max(0, Math.min(v, Math.round((item.uniqueVisitors || 0) * r.uniques)));
-        const c = Math.max(0, Math.min(v, Math.round((item.completions || 0) * r.completions)));
-        item.views = v;
-        item.uniqueVisitors = u;
-        item.completions = c;
-        item.totalTimeSpentSec = Math.round((item.totalTimeSpentSec || 0) * r.time);
-      });
-    }
-
-    if (copy.referrers) {
-      Object.keys(copy.referrers).forEach(k => {
-        const val = Math.round((base.referrers[k] || 0) * r.views);
-        if (val > 0) copy.referrers[k] = val;
-        else delete copy.referrers[k];
-      });
-    }
-
-    return copy;
-  }
-
   function buildAnalyticsReportForRange(range) {
     const resetAt = getAnalyticsResetTimestamp();
-    const emptyBase = {
-      totals: { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 },
+    const report = {
+      totals: {
+        views: 0,
+        uniqueVisitors: 0,
+        completions: 0,
+        lessonViews: 0,
+        lessonUniqueReaders: 0,
+        totalTimeSpentSec: 0
+      },
       routes: {},
       lessons: {},
       devices: { mobile: 0, tablet: 0, desktop: 0 },
       referrers: {}
     };
-
-    const baseSource = serverAnalyticsBaseline
-      ? serverAnalyticsBaseline
-      : (resetAt > 0 ? emptyBase : DEFAULT_HISTORICAL_ANALYTICS);
-
-    const report = scaleHistoricalBaseline(baseSource, range);
-    if (!report.totals) report.totals = { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
-    if (!report.devices) report.devices = { mobile: 0, tablet: 0, desktop: 0 };
-    if (!report.lessons) report.lessons = {};
-    if (!report.routes) report.routes = {};
-    if (!report.referrers) report.referrers = {};
 
     // Determine exact real-time window cutoff
     const now = Date.now();
@@ -5637,40 +5598,56 @@
     else if (range === "7d") cutoffMs = now - 7 * 24 * 60 * 60 * 1000;
     else if (range === "30d") cutoffMs = now - 30 * 24 * 60 * 60 * 1000;
 
-    // Aggregate real live timestamped events inside this window (deduplicating against server store)
-    const serverProcessedIds = new Set(
-      Array.isArray(serverAnalyticsBaseline?.processedEventIds) ? serverAnalyticsBaseline.processedEventIds : []
-    );
-    const seenVisitors = new Set();
-    const seenLessonVisitors = {};
+    // Sort events chronologically so first landing device/referrer per reader is exact
+    const events = Array.from(liveAnalyticsEventsMap.values())
+      .sort((a, b) => getEventTimestampMs(a) - getEventTimestampMs(b));
 
-    liveAnalyticsEventsMap.forEach(evt => {
-      if (evt.eventId && serverProcessedIds.has(evt.eventId)) return;
+    const seenVisitors = new Set();
+    const visitorDeviceMap = new Map();
+    const seenReferrerSessions = new Set();
+    const seenLessonVisitors = {};
+    const seenLessonCompletions = new Set();
+    const allLessonReaderSet = new Set();
+
+    events.forEach(evt => {
       const ts = getEventTimestampMs(evt);
       if (resetAt && ts < resetAt) return;
       if (cutoffMs && ts < cutoffMs) return;
 
-      const vid = evt.visitorId || "";
+      const vid = String(evt.visitorId || "").trim();
+      const sid = String(evt.sessionId || "").trim();
       const dev = (evt.device === "mobile" || evt.device === "tablet" || evt.device === "desktop") ? evt.device : "desktop";
 
-      if (evt.type === "pageview") {
-        report.totals.views = (report.totals.views || 0) + 1;
-        report.devices[dev] = (report.devices[dev] || 0) + 1;
+      // Register unique reader & their device once per reader
+      if (vid && !seenVisitors.has(vid)) {
+        seenVisitors.add(vid);
+        visitorDeviceMap.set(vid, dev);
+      }
 
-        if (vid && !seenVisitors.has(vid)) {
-          seenVisitors.add(vid);
-          report.totals.uniqueVisitors = (report.totals.uniqueVisitors || 0) + 1;
+      if (evt.type === "pageview") {
+        report.totals.views += 1;
+
+        if (!vid) {
+          report.devices[dev] += 1;
         }
 
-        const ref = (evt.referrer || "direct").trim().toLowerCase() || "direct";
-        report.referrers[ref] = (report.referrers[ref] || 0) + 1;
+        // Count traffic source once per session (or per visitor if legacy event has no sessionId)
+        const refKey = sid || vid || evt.eventId;
+        if (refKey && !seenReferrerSessions.has(refKey)) {
+          seenReferrerSessions.add(refKey);
+          const sourceLabel = normalizeReferrerSource(evt.referrer);
+          report.referrers[sourceLabel] = (report.referrers[sourceLabel] || 0) + 1;
+        }
 
         const rKey = evt.route || "home";
         if (!report.routes[rKey]) report.routes[rKey] = { views: 0, uniqueVisitors: 0, totalTimeSpentSec: 0 };
-        report.routes[rKey].views = (report.routes[rKey].views || 0) + 1;
+        report.routes[rKey].views += 1;
 
         if (evt.lessonSlug) {
           const slug = evt.lessonSlug;
+          report.totals.lessonViews += 1;
+          if (vid) allLessonReaderSet.add(vid);
+
           if (!report.lessons[slug]) {
             report.lessons[slug] = {
               slug,
@@ -5681,22 +5658,22 @@
               totalTimeSpentSec: 0
             };
           }
-          report.lessons[slug].views = (report.lessons[slug].views || 0) + 1;
+          report.lessons[slug].views += 1;
           if (evt.lessonTitle) report.lessons[slug].title = evt.lessonTitle;
           if (vid) {
             if (!seenLessonVisitors[slug]) seenLessonVisitors[slug] = new Set();
             if (!seenLessonVisitors[slug].has(vid)) {
               seenLessonVisitors[slug].add(vid);
-              report.lessons[slug].uniqueVisitors = (report.lessons[slug].uniqueVisitors || 0) + 1;
+              report.lessons[slug].uniqueVisitors += 1;
             }
           }
         }
       } else if (evt.type === "time_spent") {
         const sec = Math.max(0, Math.min(3600, parseInt(evt.timeSpentSec || 0, 10) || 0));
-        report.totals.totalTimeSpentSec = (report.totals.totalTimeSpentSec || 0) + sec;
+        report.totals.totalTimeSpentSec += sec;
         const rKey = evt.route || "home";
         if (report.routes[rKey]) {
-          report.routes[rKey].totalTimeSpentSec = (report.routes[rKey].totalTimeSpentSec || 0) + sec;
+          report.routes[rKey].totalTimeSpentSec += sec;
         }
         if (evt.lessonSlug) {
           const slug = evt.lessonSlug;
@@ -5710,25 +5687,38 @@
               totalTimeSpentSec: 0
             };
           }
-          report.lessons[slug].totalTimeSpentSec = (report.lessons[slug].totalTimeSpentSec || 0) + sec;
+          report.lessons[slug].totalTimeSpentSec += sec;
         }
       } else if (evt.type === "lesson_complete") {
-        report.totals.completions = (report.totals.completions || 0) + 1;
-        if (evt.lessonSlug) {
-          const slug = evt.lessonSlug;
-          if (!report.lessons[slug]) {
-            report.lessons[slug] = {
-              slug,
-              title: evt.lessonTitle || slug,
-              views: 1,
-              uniqueVisitors: 1,
-              completions: 0,
-              totalTimeSpentSec: 0
-            };
+        const slug = evt.lessonSlug || "";
+        const compKey = `${vid || evt.eventId}|${slug}`;
+        if (!seenLessonCompletions.has(compKey)) {
+          seenLessonCompletions.add(compKey);
+          report.totals.completions += 1;
+          if (slug) {
+            if (!report.lessons[slug]) {
+              report.lessons[slug] = {
+                slug,
+                title: evt.lessonTitle || slug,
+                views: 1,
+                uniqueVisitors: 1,
+                completions: 0,
+                totalTimeSpentSec: 0
+              };
+              report.totals.lessonViews += 1;
+              if (vid) allLessonReaderSet.add(vid);
+            }
+            report.lessons[slug].completions += 1;
           }
-          report.lessons[slug].completions = (report.lessons[slug].completions || 0) + 1;
         }
       }
+    });
+
+    // Finalize unique reader & device counts (strictly 1:1 reconciled)
+    report.totals.uniqueVisitors = seenVisitors.size;
+    report.totals.lessonUniqueReaders = allLessonReaderSet.size;
+    visitorDeviceMap.forEach(dev => {
+      report.devices[dev] = (report.devices[dev] || 0) + 1;
     });
 
     return report;
@@ -5846,20 +5836,7 @@
 
   async function fetchAnalyticsData() {
     loadPersistedLiveAnalyticsEvents();
-
-    // 1. Try local backend server first when running locally
-    if (!isLiveStaticMode) {
-      try {
-        const res = await api("./api/admin/analytics");
-        if (res && res.totals) {
-          serverAnalyticsBaseline = res;
-        }
-      } catch (err) {
-        console.warn("Could not fetch server analytics, checking cloud & local store:", err);
-      }
-    }
-
-    // 2. Pull any new events from live cloud analytics topic
+    await loadArchivedAnalyticsEvents();
     await syncCloudAnalyticsEvents();
 
     const report = buildAnalyticsReportForRange(activeAnalyticsTimeRange);
@@ -5870,12 +5847,14 @@
   async function loadAndRenderAnalyticsDashboard(isSilentPoll = false) {
     startRealtimeAnalyticsStream();
     const prevViews = cachedAnalyticsReport?.totals?.views;
+    const prevTime = cachedAnalyticsReport?.totals?.totalTimeSpentSec;
     const report = await fetchAnalyticsData();
     // Ensure subscribers are loaded so the audience card stays in sync
     if (typeof loadSubscribers === "function") {
       try { await loadSubscribers(); } catch {}
     }
-    const didChange = isSilentPoll && prevViews !== undefined && report.totals?.views !== prevViews;
+    const didChange = isSilentPoll && prevViews !== undefined &&
+      (report.totals?.views !== prevViews || report.totals?.totalTimeSpentSec !== prevTime);
     renderAnalyticsDashboard(report, didChange);
   }
 
@@ -5902,49 +5881,58 @@
       }
     };
 
-    // 1. Summary Stat Cards
-    const totals = report.totals || { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
+    // 1. Summary Stat Cards (100% mathematically reconciled)
+    const totals = report.totals || { views: 0, uniqueVisitors: 0, completions: 0, lessonViews: 0, totalTimeSpentSec: 0 };
     const elUnique = document.querySelector("#stat-unique-visitors");
     const elViews = document.querySelector("#stat-total-views");
     const elAvgTime = document.querySelector("#stat-avg-time");
     const elRate = document.querySelector("#stat-completion-rate");
     const elCompletionsCount = document.querySelector("#stat-completions-count");
 
-    updateStatEl(elUnique, totals.uniqueVisitors || 0);
-    updateStatEl(elViews, totals.views || 0);
-
+    const uniqueReaders = totals.uniqueVisitors || 0;
     const totalViews = totals.views || 0;
-    const avgSec = totalViews > 0 ? Math.round((totals.totalTimeSpentSec || 0) / totalViews) : 0;
+    updateStatEl(elUnique, uniqueReaders);
+    updateStatEl(elViews, totalViews);
+
+    const avgSec = uniqueReaders > 0
+      ? Math.round((totals.totalTimeSpentSec || 0) / uniqueReaders)
+      : (totalViews > 0 ? Math.round((totals.totalTimeSpentSec || 0) / totalViews) : 0);
     updateStatEl(elAvgTime, formatDuration(avgSec));
 
     const completions = totals.completions || 0;
-    const completionRate = totalViews > 0 ? Math.min(100, Math.round((completions / totalViews) * 100)) : 0;
+    const lessonViews = totals.lessonViews || 0;
+    const completionRate = lessonViews > 0 ? Math.min(100, Math.round((completions / lessonViews) * 100)) : 0;
     updateStatEl(elRate, `${completionRate}%`);
-    if (elCompletionsCount) elCompletionsCount.textContent = `${completions} completed`;
+    if (elCompletionsCount) {
+      elCompletionsCount.textContent = lessonViews > 0
+        ? `${completions} of ${lessonViews} lesson view${lessonViews === 1 ? "" : "s"}`
+        : `${completions} lesson completion${completions === 1 ? "" : "s"}`;
+    }
 
-    // 2. Device Demographics
+    // 2. Device Demographics (Per Unique Reader, Exact Largest-Remainder %)
     const devices = report.devices || { mobile: 0, tablet: 0, desktop: 0 };
-    const devTotal = (devices.mobile || 0) + (devices.desktop || 0) + (devices.tablet || 0);
-
-    const mobPct = devTotal > 0 ? Math.round(((devices.mobile || 0) / devTotal) * 100) : 0;
-    const dskPct = devTotal > 0 ? Math.round(((devices.desktop || 0) / devTotal) * 100) : 0;
-    const tabPct = devTotal > 0 ? Math.max(0, 100 - mobPct - dskPct) : 0;
+    const devCounts = {
+      mobile: devices.mobile || 0,
+      desktop: devices.desktop || 0,
+      tablet: devices.tablet || 0
+    };
+    const devPcts = computeExactPercentages(devCounts);
 
     const segMob = document.querySelector("#device-seg-mobile");
     const segDsk = document.querySelector("#device-seg-desktop");
     const segTab = document.querySelector("#device-seg-tablet");
 
-    if (segMob) segMob.style.width = `${devTotal > 0 ? mobPct : 33.3}%`;
-    if (segDsk) segDsk.style.width = `${devTotal > 0 ? dskPct : 33.3}%`;
-    if (segTab) segTab.style.width = `${devTotal > 0 ? tabPct : 33.4}%`;
+    if (segMob) segMob.style.width = `${devPcts.mobile}%`;
+    if (segDsk) segDsk.style.width = `${devPcts.desktop}%`;
+    if (segTab) segTab.style.width = `${devPcts.tablet}%`;
 
     const valMob = document.querySelector("#device-val-mobile");
     const valDsk = document.querySelector("#device-val-desktop");
     const valTab = document.querySelector("#device-val-tablet");
 
-    if (valMob) valMob.textContent = `${mobPct}% (${devices.mobile || 0})`;
-    if (valDsk) valDsk.textContent = `${dskPct}% (${devices.desktop || 0})`;
-    if (valTab) valTab.textContent = `${tabPct}% (${devices.tablet || 0})`;
+    if (valMob) valMob.textContent = `${devPcts.mobile}% (${devCounts.mobile})`;
+    if (valDsk) valDsk.textContent = `${devPcts.desktop}% (${devCounts.desktop})`;
+    if (valTab) valTab.textContent = `${devPcts.tablet}% (${devCounts.tablet})`;
 
     // 3. Devotionals Lessons Breakdown
     const lessonsListEl = document.querySelector("#analytics-lessons-list");
@@ -5952,7 +5940,6 @@
     if (lessonsListEl) {
       lessonsListEl.innerHTML = "";
 
-      // Ensure devotionals are initialized if empty
       ensureDevotionalsInitialized();
       const allDevotionals = (content.devotionals && content.devotionals.length > 0) ? content.devotionals : DEFAULT_DEVOTIONALS;
       const catalogLessons = [];
@@ -5971,7 +5958,6 @@
       if (catalogLessons.length === 0) {
         lessonsListEl.innerHTML = `<p class="settings-note" style="margin:0;">No devotionals created yet.</p>`;
       } else {
-        // Merge with stats from report.lessons
         const statsLessons = report.lessons || {};
 
         catalogLessons.forEach(item => {
@@ -5979,21 +5965,22 @@
           const lViews = lStat.views || 0;
           const lUniques = lStat.uniqueVisitors || 0;
           const lDone = lStat.completions || 0;
-          const lRate = lViews > 0 ? Math.min(100, Math.round((lDone / lViews) * 100)) : 0;
-          const lAvgSec = lViews > 0 ? Math.round((lStat.totalTimeSpentSec || 0) / lViews) : 0;
+          const denom = lUniques > 0 ? lUniques : lViews;
+          const lRate = denom > 0 ? Math.min(100, Math.round((lDone / denom) * 100)) : 0;
+          const lAvgSec = denom > 0 ? Math.round((lStat.totalTimeSpentSec || 0) / denom) : 0;
 
           const row = document.createElement("div");
           row.className = "analytics-lesson-row";
           row.innerHTML = `
             <div class="analytics-lesson-head">
               <span class="analytics-lesson-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
-              <span class="analytics-lesson-views">${lViews} views</span>
+              <span class="analytics-lesson-views">${lViews} view${lViews === 1 ? "" : "s"}</span>
             </div>
             <div class="analytics-progress-track" title="Completion Rate: ${lRate}%">
               <div class="analytics-progress-fill" style="width: ${lRate}%;"></div>
             </div>
             <div class="analytics-lesson-meta">
-              <span>👥 ${lUniques} unique readers</span>
+              <span>👥 ${lUniques} unique reader${lUniques === 1 ? "" : "s"}</span>
               <span>✓ ${lDone} completed (${lRate}%)</span>
               <span>⏱ ${formatDuration(lAvgSec)} avg</span>
             </div>
@@ -6003,41 +5990,34 @@
       }
     }
 
-    // 4. Subscribers & Audience
+    // 4. Subscribers & Audience (Email-only subscriptions)
     const badgeSubCount = document.querySelector("#badge-analytics-subscribers-count");
     const subEmailCountEl = document.querySelector("#analytics-sub-email-count");
-    const subSmsCountEl = document.querySelector("#analytics-sub-sms-count");
     const subListEl = document.querySelector("#analytics-subscribers-summary-list");
 
     const subscribers = Array.isArray(cachedSubscribers) ? cachedSubscribers : [];
-    const totalSubs = subscribers.length;
-    const emailSubs = subscribers.filter(s => s.notifyEmail && s.email).length;
-    const smsSubs = subscribers.filter(s => s.notifySms && s.phone).length;
+    const emailSubscribers = subscribers.filter(s => s.email && s.notifyEmail !== false);
+    const totalSubs = emailSubscribers.length;
 
-    if (badgeSubCount) badgeSubCount.textContent = `${totalSubs} subscriber${totalSubs === 1 ? '' : 's'}`;
-    if (subEmailCountEl) subEmailCountEl.textContent = String(emailSubs);
-    if (subSmsCountEl) subSmsCountEl.textContent = String(smsSubs);
+    if (badgeSubCount) badgeSubCount.textContent = `${totalSubs} subscriber${totalSubs === 1 ? "" : "s"}`;
+    if (subEmailCountEl) subEmailCountEl.textContent = String(totalSubs);
 
     if (subListEl) {
       subListEl.innerHTML = "";
       if (totalSubs === 0) {
-        subListEl.innerHTML = `<p class="settings-note" style="margin:4px 0 0; font-size:11px;">No subscribers signed up yet. New opt-ins from the homepage will appear here.</p>`;
+        subListEl.innerHTML = `<p class="settings-note" style="margin:4px 0 0; font-size:11px;">No email subscribers signed up yet. New opt-ins from the site will appear here live.</p>`;
       } else {
-        subscribers.slice(0, 15).forEach(sub => {
+        emailSubscribers.slice(0, 15).forEach(sub => {
           const item = document.createElement("div");
           item.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.03); border:1px solid var(--border-color); border-radius:5px; padding:5px 8px; font-size:11px;";
-          
-          const tags = [];
-          if (sub.notifyEmail && sub.email) tags.push(`<span style="background:rgba(212,150,125,0.2); color:var(--accent-color); font-weight:600; padding:1px 5px; border-radius:3px; font-size:9px;">Email</span>`);
-          if (sub.notifySms && sub.phone) tags.push(`<span style="background:rgba(38,53,47,0.14); color:var(--forest, #26352f); font-weight:600; padding:1px 5px; border-radius:3px; font-size:9px;">SMS</span>`);
 
           item.innerHTML = `
-            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">
-              <strong style="color:var(--text-color);">${escapeHtml(sub.name || 'Fellowship Member')}</strong>
-              <div style="color:var(--text-muted); font-size:10px;">${escapeHtml(sub.email || sub.phone || '')}</div>
+            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:75%;">
+              <strong style="color:var(--text-color);">${escapeHtml(sub.name || "Fellowship Member")}</strong>
+              <div style="color:var(--text-muted); font-size:10px;">${escapeHtml(sub.email)}</div>
             </div>
             <div style="display:flex; gap:4px; flex-shrink:0;">
-              ${tags.join(" ")}
+              <span style="background:rgba(212,150,125,0.2); color:var(--accent-color); font-weight:600; padding:1px 6px; border-radius:3px; font-size:9px;">Email</span>
             </div>
           `;
           subListEl.appendChild(item);
@@ -6045,7 +6025,7 @@
       }
     }
 
-    // 5. Referrers & Traffic Sources
+    // 5. Referrers & Traffic Sources (Normalized, Per-Session Visits)
     const referrersEl = document.querySelector("#analytics-referrers-list");
     if (referrersEl) {
       referrersEl.innerHTML = "";
@@ -6055,8 +6035,8 @@
       if (refEntries.length === 0) {
         referrersEl.innerHTML = `
           <div class="analytics-referrer-row">
-            <span class="analytics-referrer-source">Direct / Bookmark / Search</span>
-            <span class="analytics-referrer-count">100%</span>
+            <span class="analytics-referrer-source" style="color:var(--text-muted); font-weight:500;">No visits recorded in this period</span>
+            <span class="analytics-referrer-count">0</span>
           </div>
         `;
       } else {
@@ -6065,7 +6045,7 @@
           row.className = "analytics-referrer-row";
           row.innerHTML = `
             <span class="analytics-referrer-source" title="${escapeHtml(src)}">${escapeHtml(src)}</span>
-            <span class="analytics-referrer-count">${count} views</span>
+            <span class="analytics-referrer-count">${count} visit${count === 1 ? "" : "s"}</span>
           `;
           referrersEl.appendChild(row);
         });

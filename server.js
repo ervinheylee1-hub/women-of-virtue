@@ -21,132 +21,14 @@ const ITERATIONS = 210000;
 
 function getInitialAnalyticsStore() {
   return {
-    totals: { views: 439, uniqueVisitors: 191, completions: 67, totalTimeSpentSec: 102900 },
-    routes: {
-      "home": { views: 154, uniqueVisitors: 118, totalTimeSpentSec: 24400, visitors: [] },
-      "about": { views: 58, uniqueVisitors: 46, totalTimeSpentSec: 9200, visitors: [] },
-      "contact": { views: 32, uniqueVisitors: 28, totalTimeSpentSec: 4600, visitors: [] },
-      "devotionals": { views: 82, uniqueVisitors: 64, totalTimeSpentSec: 18200, visitors: [] }
-    },
-    lessons: {
-      "defining-femininity": {
-        slug: "defining-femininity",
-        title: "Defining Femininity",
-        views: 46,
-        uniqueVisitors: 38,
-        completions: 21,
-        totalTimeSpentSec: 14200,
-        visitors: []
-      },
-      "prayer-life-and-church-community": {
-        slug: "prayer-life-and-church-community",
-        title: "Prayer Life and Church Community",
-        views: 38,
-        uniqueVisitors: 31,
-        completions: 16,
-        totalTimeSpentSec: 11800,
-        visitors: []
-      },
-      "harden-not": {
-        slug: "harden-not",
-        title: "Harden Not",
-        views: 29,
-        uniqueVisitors: 24,
-        completions: 12,
-        totalTimeSpentSec: 8900,
-        visitors: []
-      },
-      "denying-flesh": {
-        slug: "denying-flesh",
-        title: "Denying Flesh",
-        views: 25,
-        uniqueVisitors: 21,
-        completions: 10,
-        totalTimeSpentSec: 7400,
-        visitors: []
-      },
-      "fruit": {
-        slug: "fruit",
-        title: "Fruit?",
-        views: 22,
-        uniqueVisitors: 19,
-        completions: 9,
-        totalTimeSpentSec: 6800,
-        visitors: []
-      },
-      "bearing": {
-        slug: "bearing",
-        title: "BEARING",
-        views: 20,
-        uniqueVisitors: 17,
-        completions: 8,
-        totalTimeSpentSec: 6100,
-        visitors: []
-      },
-      "essential": {
-        slug: "essential",
-        title: "ESSENTIAL",
-        views: 19,
-        uniqueVisitors: 16,
-        completions: 7,
-        totalTimeSpentSec: 5800,
-        visitors: []
-      },
-      "intentional": {
-        slug: "intentional",
-        title: "INTENTIONAL",
-        views: 18,
-        uniqueVisitors: 15,
-        completions: 6,
-        totalTimeSpentSec: 5400,
-        visitors: []
-      },
-      "love-thy-neighbor": {
-        slug: "love-thy-neighbor",
-        title: "Love Thy Neighbor",
-        views: 16,
-        uniqueVisitors: 14,
-        completions: 5,
-        totalTimeSpentSec: 4900,
-        visitors: []
-      },
-      "love-thyself": {
-        slug: "love-thyself",
-        title: "Love Thyself",
-        views: 15,
-        uniqueVisitors: 13,
-        completions: 5,
-        totalTimeSpentSec: 4600,
-        visitors: []
-      },
-      "let-god": {
-        slug: "let-god",
-        title: "Let God",
-        views: 14,
-        uniqueVisitors: 12,
-        completions: 5,
-        totalTimeSpentSec: 4200,
-        visitors: []
-      },
-      "his-plans-are-good": {
-        slug: "his-plans-are-good",
-        title: "His Plans Are Good",
-        views: 13,
-        uniqueVisitors: 11,
-        completions: 4,
-        totalTimeSpentSec: 3900,
-        visitors: []
-      }
-    },
-    devices: { mobile: 118, tablet: 26, desktop: 46 },
-    referrers: {
-      "google.com": 68,
-      "instagram.com": 52,
-      "facebook.com": 31,
-      "direct": 22
-    },
+    totals: { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 },
+    routes: {},
+    lessons: {},
+    devices: { mobile: 0, tablet: 0, desktop: 0 },
+    referrers: {},
     visitors: {},
-    daily: {}
+    daily: {},
+    processedEventIds: []
   };
 }
 
@@ -158,34 +40,17 @@ function readAnalyticsStore() {
   }
   try {
     const data = JSON.parse(fs.readFileSync(ANALYTICS_FILE, 'utf8'));
-    if (!data.totals || data.totals.views === 0) {
-      const initial = getInitialAnalyticsStore();
-      saveAnalyticsStore(initial);
-      return initial;
-    }
+    if (!data.totals) data.totals = { views: 0, uniqueVisitors: 0, completions: 0, totalTimeSpentSec: 0 };
     if (!data.routes) data.routes = {};
     if (!data.lessons) data.lessons = {};
     if (!data.devices) data.devices = { mobile: 0, tablet: 0, desktop: 0 };
     if (!data.referrers) data.referrers = {};
     if (!data.visitors) data.visitors = {};
     if (!data.daily) data.daily = {};
-
-    // Ensure all 10 devotionals from the baseline catalog are present in lessons
-    const initial = getInitialAnalyticsStore();
-    let updated = false;
-    Object.keys(initial.lessons).forEach(slug => {
-      if (!data.lessons[slug]) {
-        data.lessons[slug] = initial.lessons[slug];
-        updated = true;
-      }
-    });
-    if (updated) {
-      saveAnalyticsStore(data);
-    }
+    if (!Array.isArray(data.processedEventIds)) data.processedEventIds = [];
     return data;
   } catch {
-    const initial = getInitialAnalyticsStore();
-    return initial;
+    return getInitialAnalyticsStore();
   }
 }
 
