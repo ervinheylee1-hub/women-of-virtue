@@ -499,5 +499,17 @@
     "lessonSlug": "regular-reverence",
     "lessonTitle": "Regular Reverence",
     "timeSpentSec": 10
+  },
+  {
+    "eventId": "evt_mxma6x13_yz0l1l",
+    "visitorId": "v_fho6vd9av_mwqwdafp",
+    "sessionId": "s_0ygrosqm_mxma6x13",
+    "device": "mobile",
+    "referrer": "direct",
+    "timestamp": "2026-12-13T20:13:21.975Z",
+    "type": "pageview",
+    "route": "devotionals",
+    "lessonSlug": null,
+    "lessonTitle": null
   }
 ]
