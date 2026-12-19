@@ -196,7 +196,9 @@
     "devotionals/let-god": [],
     "devotionals/his-plans-are-good": [],
     "devotionals/daily-bread": [],
-    "devotionals/regular-reverence": []
+    "devotionals/regular-reverence": [],
+    "devotionals/submission-in-trust": [],
+    "devotionals/love-and-honor": []
   },
   "copyOverrides": {
     "block:block_hero_1:button": "Learn More",
@@ -242,7 +244,17 @@
     "lesson:intentional:introTitle": "Are we being intentional?",
     "lesson:essential:introTitle": "Sisterhood is Essential",
     "devotionals-his-plans-are-good:p:in-this-lesson:0": "I",
-    "lesson:daily-bread:intro": "‘Give us today our daily bread.’ Matthew 6:11  \nWe spend so much time worrying about next month, next year, the next season, that we miss what God has given us for today."
+    "lesson:daily-bread:intro": "‘Give us today our daily bread.’ Matthew 6:11  \nWe spend so much time worrying about next month, next year, the next season, that we miss what God has given us for today.",
+    "lesson:submission-in-trust:introTitle": "SUBMISSION IS AN HONOR",
+    "lesson:submission-in-trust:title": "Submission In Trust",
+    "lesson:love-and-honor:sec:0:title": "▾\nSacrificial Love Is The Command",
+    "lesson:love-and-honor:sec:2:title": "▾\nLeadership Under Accountability",
+    "lesson:love-and-honor:sec:1:p:0": "A wife is a partner and helper, not a servant or a lesser human being. Genesis 2:18: God creates a \"helper fit for him\" because it was not good for man to be alone. That same word for helper is used for God Himself as Israel's help. \n\n\nGenesis 1:27: both man and woman are created in God's image. Galatians 3:28: we are one in Christ Jesus. 1 Peter 3:7 calls wives \"fellow heirs of the grace of life.\" Equal in worth. Distinct in calling.\n\n\n The culture hears \"helper\" as secondary. Scripture presents it as essential.",
+    "lesson:love-and-honor:sec:0:p:0": "The husband's call is heavier, not lighter. He is commanded to love his wife sacrificially, as Christ loved the Church. \n\n\n Ephesians 5:25: \"Husbands, love your wives, as Christ loved the church and gave himself up for her.\" Ephesians 5:28-29 commands him to nourish and cherish her as his own body. Colossians 3:19 forbids harshness. \n\n\n A husband leading does not mean he gets the final say simply because he is a man. It means he lays down his life first.",
+    "lesson:love-and-honor:sec:2:p:0": "A husband is responsible for leading with love, humility, wisdom, and accountability to God.\n\n\n Mark 10:42-45: Jesus teaches that godly leadership is not lording authority over others, but serving them. 1 Peter 3:7 commands husbands to live with their wives in an understanding way and show them honor. Ephesians 5:26-27 shows Christ sanctifying and cleansing the Church as the model. James 3:1 reminds us that those who teach and lead face stricter judgment. \n\n\n Headship is not a privilege without cost. It is stewardship before God. Traditional roles are not oppressive when both husband and wife are submitted to Christ. They become a picture of the Gospel in the home.",
+    "lesson:submission-in-trust:sec:0:p:0": "Submission is not forced compliance. It is a voluntary act of love and obedience to God's design, offered first to the Lord.\n\n\n Ephesians 5:22-24 calls wives to submit to their husbands \"as to the Lord,\" just as the Church submits to Christ. Colossians 3:18 says this is \"fitting in the Lord.\" Our submission is not about a man's worthiness, it is about our trust in God's order.\n\n\n The culture hears submission as giving up independence. Scripture presents it as choosing dependence on God.",
+    "lesson:submission-in-trust:sec:1:p:0": "A wife respects her husband's leadership within marriage, not because he is superior, but because God has given him a role. \n\n\n Ephesians 5:23 describes the husband as the head of the wife, as Christ is the head of the Church. Ephesians 5:33 instructs the wife to respect her husband. 1 Corinthians 11:3 lays out this order of headship. \n\n\n Headship in Scripture is responsibility, not rank. Respect is how we honor that responsibility without diminishing our own value.",
+    "lesson:submission-in-trust:sec:2:p:0": "Peter points to a wife's respectful and pure conduct as a witness in itself. \n\n\n1 Peter 3:1-2 teaches that a husband may be won \"without a word\" by his wife's conduct. This is not silence out of fear. It is strength under control, a life that reflects reverence for God in the home. \n\n\n Our conduct preaches before our words do."
   },
   "richTextOverrides": {},
   "linkOverrides": {},
@@ -312,7 +324,11 @@
     "lesson:regular-reverence": "./uploads/img_7912_1797032614288.jpg",
     "lesson:regular-reverence:photo": "./uploads/img_7912_1797032614288.jpg",
     "lesson:daily-bread": "./uploads/img_7913_1797032649959.jpg",
-    "lesson:daily-bread:photo": "./uploads/img_7913_1797032649959.jpg"
+    "lesson:daily-bread:photo": "./uploads/img_7913_1797032649959.jpg",
+    "lesson:submission-in-trust": "./uploads/img_7910_1797645763253.jpg",
+    "lesson:submission-in-trust:photo": "./uploads/img_7910_1797645763253.jpg",
+    "lesson:love-and-honor": "./uploads/img_7909_1797646505125.jpg",
+    "lesson:love-and-honor:photo": "./uploads/img_7909_1797646505125.jpg"
   },
   "layout": {},
   "positionOverrides": {
@@ -1142,6 +1158,90 @@
             "“O Lord, our heavenly Father, Almighty and everlasting God, who hast safely brought us to the beginning of this day; Defend us in the same with thy mighty power; and grant that this day we fall into no sin, neither run into any kind of danger; but that all our doings, being ordered by thy governance, may be righteous in thy sight; through Jesus Christ our Lord. Amen”"
           ],
           "image": "./uploads/img_7912_1797032614288.jpg",
+          "imageAlt": "",
+          "pdfUrl": "",
+          "imageHeight": 600,
+          "imageOffset": 0
+        }
+      ]
+    },
+    {
+      "id": "biblical-feminism",
+      "title": "Biblical Feminism",
+      "description": "Feminist Culture vs Biblical Feminism",
+      "lessons": [
+        {
+          "id": "lesson-submission-in-trust",
+          "slug": "submission-in-trust",
+          "title": "Submission In Trust",
+          "publishedAt": "2026-12-19",
+          "introTitle": "SUBMISSION IS AN HONOR",
+          "intro": "",
+          "sections": [
+            {
+              "title": "A Voluntary Act Of Obedience",
+              "paragraphs": [
+                "Submission is not forced compliance. It is a voluntary act of love and obedience to God's design, offered first to the Lord.\n\n\n Ephesians 5:22-24 calls wives to submit to their husbands \"as to the Lord,\" just as the Church submits to Christ. Colossians 3:18 says this is \"fitting in the Lord.\" Our submission is not about a man's worthiness, it is about our trust in God's order.\n\n\n The culture hears submission as giving up independence. Scripture presents it as choosing dependence on God."
+              ]
+            },
+            {
+              "title": "Respect For Headship",
+              "paragraphs": [
+                "A wife respects her husband's leadership within marriage, not because he is superior, but because God has given him a role. \n\n\n Ephesians 5:23 describes the husband as the head of the wife, as Christ is the head of the Church. Ephesians 5:33 instructs the wife to respect her husband. 1 Corinthians 11:3 lays out this order of headship. \n\n\n Headship in Scripture is responsibility, not rank. Respect is how we honor that responsibility without diminishing our own value."
+              ]
+            },
+            {
+              "title": "Conduct That Speaks",
+              "paragraphs": [
+                "Peter points to a wife's respectful and pure conduct as a witness in itself. \n\n\n1 Peter 3:1-2 teaches that a husband may be won \"without a word\" by his wife's conduct. This is not silence out of fear. It is strength under control, a life that reflects reverence for God in the home. \n\n\n Our conduct preaches before our words do."
+              ]
+            }
+          ],
+          "resourceTitle": "Reflect:",
+          "resource": [
+            "Do I only submit when I agree? Or do I trust God even over my own instincts?",
+            "Where have I confused respect with silence? Or disrespect with honesty?",
+            "What is my conduct preaching in and outside of my home?"
+          ],
+          "image": "./uploads/img_7910_1797645763253.jpg",
+          "imageAlt": "",
+          "pdfUrl": "",
+          "imageHeight": 600,
+          "imageOffset": 0
+        },
+        {
+          "id": "lesson-love-and-honor",
+          "slug": "love-and-honor",
+          "title": "Love And Honor",
+          "publishedAt": "2026-12-19",
+          "introTitle": "Equally Different",
+          "intro": "Men and Women are created equal under God, but different in purpose and skill. Beautifully complementary according to God's perfect design.",
+          "sections": [
+            {
+              "title": "Sacrificial Love Is The Command",
+              "paragraphs": [
+                "The husband's call is heavier, not lighter. He is commanded to love his wife sacrificially, as Christ loved the Church. \n\n\n Ephesians 5:25: \"Husbands, love your wives, as Christ loved the church and gave himself up for her.\" Ephesians 5:28-29 commands him to nourish and cherish her as his own body. Colossians 3:19 forbids harshness. \n\n\n A husband leading does not mean he gets the final say simply because he is a man. It means he lays down his life first."
+              ]
+            },
+            {
+              "title": "Helper Not Lesser",
+              "paragraphs": [
+                "A wife is a partner and helper, not a servant or a lesser human being. Genesis 2:18: God creates a \"helper fit for him\" because it was not good for man to be alone. That same word for helper is used for God Himself as Israel's help. \n\n\nGenesis 1:27: both man and woman are created in God's image. Galatians 3:28: we are one in Christ Jesus. 1 Peter 3:7 calls wives \"fellow heirs of the grace of life.\" Equal in worth. Distinct in calling.\n\n\n The culture hears \"helper\" as secondary. Scripture presents it as essential."
+              ]
+            },
+            {
+              "title": "Leadership Under Accountability",
+              "paragraphs": [
+                "A husband is responsible for leading with love, humility, wisdom, and accountability to God.\n\n\n Mark 10:42-45: Jesus teaches that godly leadership is not lording authority over others, but serving them. 1 Peter 3:7 commands husbands to live with their wives in an understanding way and show them honor. Ephesians 5:26-27 shows Christ sanctifying and cleansing the Church as the model. James 3:1 reminds us that those who teach and lead face stricter judgment. \n\n\n Headship is not a privilege without cost. It is stewardship before God. Traditional roles are not oppressive when both husband and wife are submitted to Christ. They become a picture of the Gospel in the home."
+              ]
+            }
+          ],
+          "resourceTitle": "This Week's Prayer:",
+          "resource": [
+            "The Collect for the Nineteenth Sunday after Trinity (found on page 215 of the 1928 U.S. Book of Common Prayer):",
+            "\"O GOD, forasmuch as without thee we are not able to please thee; Mercifully grant that thy Holy Spirit may in all things direct and rule our hearts; through Jesus Christ our Lord. Amen.\""
+          ],
+          "image": "./uploads/img_7909_1797646505125.jpg",
           "imageAlt": "",
           "pdfUrl": "",
           "imageHeight": 600,
